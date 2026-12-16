@@ -1,14 +1,10 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 
 import androidx.annotation.OptIn
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
@@ -17,8 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,7 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -51,8 +47,7 @@ private val MxQuickControls = listOf(
     PlayerControl.SETTINGS,
 )
 
-/** Row of labelled buttons under the title bar. */
-@kotlin.OptIn(ExperimentalLayoutApi::class)
+/** Row of labelled buttons under the title bar, spread evenly over the full width. */
 @Composable
 fun MxQuickRow(
     player: Player?,
@@ -65,46 +60,42 @@ fun MxQuickRow(
     val controls = MxQuickControls.filter {
         it in availablePlayerControls(isPipSupported = actions.isPipSupported, isTv = false)
     }
-    val content: @Composable () -> Unit = {
+    // Every item gets an equal share of the width, so nothing overlaps, scrolls or sits off-center.
+    Row(
+        modifier = modifier
+            .padding(horizontal = 8.dp)
+            .padding(
+                start = systemBars.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
+                end = systemBars.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
+            )
+            .fillMaxWidth(),
+        verticalAlignment = Alignment.Top,
+    ) {
         if (!collapsed) {
             controls.forEach { control ->
                 Column(
                     modifier = Modifier
-                        .width(68.dp)
+                        .weight(1f)
                         .movable("control_${control.name}"),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     PlayerControlButton(control = control, player = player, actions = actions)
                     Text(
                         text = stringResource(control.labelRes),
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                         color = Color.White,
                         textAlign = TextAlign.Center,
                         maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
         }
         // At the end of the row, pointing left or right.
-        if (StyleState.collapsibleControls) ControlsExpanderButton()
-    }
-    val rowModifier = modifier
-        .padding(horizontal = 16.dp)
-        .padding(
-            start = systemBars.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
-            end = systemBars.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
-        )
-        .fillMaxWidth()
-    if (isCustomControlLayout()) {
-        FlowRow(modifier = rowModifier, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            content()
-        }
-    } else {
-        Row(
-            modifier = rowModifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            content()
+        if (StyleState.collapsibleControls) {
+            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                ControlsExpanderButton()
+            }
         }
     }
 }
@@ -181,26 +172,38 @@ fun MxBottomView(
                     )
                 }
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                MovablePlayerControl(PlayerControl.LOCK, player, actions)
-                Spacer(Modifier.weight(1f))
-                PreviousButton(
-                    player = player,
-                    modifier = Modifier.movable("previous").size(40.dp),
-                )
-                PlayPauseButton(
-                    player = player,
-                    modifier = Modifier.movable("play_pause").size(52.dp),
-                )
-                NextButton(player = player, modifier = Modifier.movable("next").size(40.dp))
-                Spacer(Modifier.weight(1f))
-                MovablePlayerControl(PlayerControl.CONTENT_SCALE, player, actions)
-                if (actions.isPipSupported) {
-                    MovablePlayerControl(PlayerControl.PIP, player, actions)
+            // Previous, play and next sit in the exact middle, whatever the width of the side groups.
+            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Row(
+                    modifier = Modifier.align(Alignment.CenterStart),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    MovablePlayerControl(PlayerControl.LOCK, player, actions)
+                }
+                Row(
+                    modifier = Modifier.align(Alignment.Center),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    PreviousButton(
+                        player = player,
+                        modifier = Modifier.movable("previous").size(40.dp),
+                    )
+                    PlayPauseButton(
+                        player = player,
+                        modifier = Modifier.movable("play_pause").size(52.dp),
+                    )
+                    NextButton(player = player, modifier = Modifier.movable("next").size(40.dp))
+                }
+                Row(
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    MovablePlayerControl(PlayerControl.CONTENT_SCALE, player, actions)
+                    if (actions.isPipSupported) {
+                        MovablePlayerControl(PlayerControl.PIP, player, actions)
+                    }
                 }
             }
         }

@@ -234,31 +234,38 @@ internal fun MediaPlayerContent(
             }
         }
         VideoAccentTheme(player = player) {
-            MediaPlayerControls(
-                player = player,
-                state = state,
-                onAction = onAction,
-                controlsVisibilityState = controlsVisibilityState,
-                tapGestureState = tapGestureState,
-                seekGestureState = seekGestureState,
-                videoZoomAndContentScaleState = videoZoomAndContentScaleState,
-                dpadUpDown = api?.dpadUpDown,
-                isPipSupported = pictureInPictureState?.isPipSupported == true,
-                onPictureInPictureClick = {
-                    pictureInPictureState?.let {
-                        if (!it.hasPipPermission) {
-                            Toast.makeText(
-                                context,
-                                R.string.enable_pip_from_settings,
-                                Toast.LENGTH_SHORT,
-                            ).show()
-                            it.openPictureInPictureSettings()
-                        } else {
-                            it.enterPictureInPictureMode()
+            // Optionally turns with the video, so the controls follow its orientation.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .rotateContent(if (StyleState.rotateControlsWithVideo) StyleState.videoRotation else 0),
+            ) {
+                MediaPlayerControls(
+                    player = player,
+                    state = state,
+                    onAction = onAction,
+                    controlsVisibilityState = controlsVisibilityState,
+                    tapGestureState = tapGestureState,
+                    seekGestureState = seekGestureState,
+                    videoZoomAndContentScaleState = videoZoomAndContentScaleState,
+                    dpadUpDown = api?.dpadUpDown,
+                    isPipSupported = pictureInPictureState?.isPipSupported == true,
+                    onPictureInPictureClick = {
+                        pictureInPictureState?.let {
+                            if (!it.hasPipPermission) {
+                                Toast.makeText(
+                                    context,
+                                    R.string.enable_pip_from_settings,
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                                it.openPictureInPictureSettings()
+                            } else {
+                                it.enterPictureInPictureMode()
+                            }
                         }
-                    }
-                },
-            )
+                    },
+                )
+            }
         }
         if (volumeAndBrightnessGestureState != null && volumeState != null &&
             brightnessState != null

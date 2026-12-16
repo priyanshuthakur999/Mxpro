@@ -123,6 +123,7 @@ object StyleState {
     private const val KEY_MX_LAYOUT = "mx_layout"
     private const val KEY_MINIMAL_MODE = "minimal_mode"
     private const val KEY_COMPACT_TRANSPORT = "compact_transport"
+    private const val KEY_ROTATE_CONTROLS = "rotate_controls_with_video"
     private const val KEY_LAYOUT_V2 = "layout_v2"
     private const val KEY_CONTROL_OFFSETS = "control_offsets"
     private const val KEY_MATCH_FRAME_RATE = "match_frame_rate"
@@ -199,6 +200,10 @@ object StyleState {
 
     /** Previous, play and next sit small inside the seekbar panel instead of mid-screen. */
     var compactTransport by mutableStateOf(false)
+        private set
+
+    /** The player controls turn together with the video when it is rotated. */
+    var rotateControlsWithVideo by mutableStateOf(false)
         private set
 
     /** Alternative arrangement of the player controls; the look stays the same. */
@@ -298,6 +303,7 @@ object StyleState {
         // The orientation lock button was removed, so a saved lock must not stay on.
         lockedOrientation = NO_ORIENTATION_LOCK
         compactTransport = p.getBoolean(KEY_COMPACT_TRANSPORT, false)
+        rotateControlsWithVideo = p.getBoolean(KEY_ROTATE_CONTROLS, false)
         controlOffsets = (p.getString(KEY_CONTROL_OFFSETS, null) ?: "").split('|')
             .mapNotNull { entry ->
                 val parts = entry.split('=', ';')
@@ -370,6 +376,12 @@ object StyleState {
         prefs?.edit()?.putString(KEY_TOP_CONTROLS, value.joinToString(",") { it.name })?.apply()
     }
 
+    /** Moves every circle button to the top of the player, with the collapse button at its end. */
+    fun applyAllControlsOnTop(value: Boolean) {
+        applyTopControls(if (value) PlayerControl.entries.toSet() else emptySet())
+        if (value) applyCollapsibleControls(true)
+    }
+
     fun applyAppIconKey(value: String) {
         appIconKey = value
         prefs?.edit()?.putString(KEY_APP_ICON, value)?.apply()
@@ -403,6 +415,11 @@ object StyleState {
         controlOffsets = value
         val encoded = value.entries.joinToString("|") { "${it.key}=${it.value.x};${it.value.y}" }
         prefs?.edit()?.putString(KEY_CONTROL_OFFSETS, encoded)?.apply()
+    }
+
+    fun applyRotateControlsWithVideo(value: Boolean) {
+        rotateControlsWithVideo = value
+        prefs?.edit()?.putBoolean(KEY_ROTATE_CONTROLS, value)?.apply()
     }
 
     fun applyCompactTransport(value: Boolean) {
@@ -520,6 +537,7 @@ object StyleState {
         applyMxLayout(false)
         applyMinimalMode(false)
         applyCompactTransport(false)
+        applyRotateControlsWithVideo(false)
         applyControlOffsets(emptyMap())
     }
 

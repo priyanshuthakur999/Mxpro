@@ -248,6 +248,12 @@ fun StyleScreen(onNavigateUp: (() -> Unit)? = null) {
                 }
             }
             SwitchRow(
+                title = stringResource(R.string.rotate_controls_with_video),
+                description = stringResource(R.string.rotate_controls_with_video_desc),
+                checked = StyleState.rotateControlsWithVideo,
+                onCheckedChange = StyleState::applyRotateControlsWithVideo,
+            )
+            SwitchRow(
                 title = stringResource(R.string.compact_transport),
                 description = stringResource(R.string.compact_transport_desc),
                 checked = StyleState.compactTransport,
@@ -608,6 +614,12 @@ private fun NavBarSection() {
 
 @Composable
 private fun PlayerControlsSection() {
+    SwitchRow(
+        title = stringResource(R.string.all_controls_on_top),
+        description = stringResource(R.string.all_controls_on_top_desc),
+        checked = StyleState.topControls.containsAll(PlayerControl.entries),
+        onCheckedChange = StyleState::applyAllControlsOnTop,
+    )
     Text(
         text = stringResource(R.string.style_player_controls_desc),
         style = MaterialTheme.typography.bodySmall,

@@ -617,6 +617,8 @@
     <string name="style_nav_bar">Navigation bar</string>
     <string name="style_nav_bar_desc">Choose which buttons the bottom bar shows. The bar resizes to fit. Home and Style always stay.</string>
     <string name="style_player_controls">Player controls</string>
+    <string name="all_controls_on_top">All controls at the top</string>
+    <string name="all_controls_on_top_desc">Moves every button above the video, with a collapse button at the end of the row.</string>
     <string name="style_player_controls_desc">Selected buttons move from the bottom bar to the top of the player.</string>
     <string name="control_lock">Lock</string>
     <string name="control_content_scale">Screen fit</string>
@@ -680,6 +682,8 @@
     <string name="collapsible_controls_desc">Show an arrow in the player to hide or show the buttons</string>
     <string name="show_controls">Show buttons</string>
     <string name="hide_controls">Hide buttons</string>
+    <string name="rotate_controls_with_video">Rotate controls with video</string>
+    <string name="rotate_controls_with_video_desc">When you rotate the video, the player controls turn with it.</string>
     <string name="compact_transport">Compact playback buttons</string>
     <string name="compact_transport_desc">Show small previous, play and next buttons inside the seekbar panel. Touch screens only.</string>
     <string name="mx_layout">MXPlayer UI</string>

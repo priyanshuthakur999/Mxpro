@@ -121,7 +121,7 @@ fun PlayerContentFrame(
 }
 
 /** Turns only this content by [degrees], swapping its width and height when it lies sideways. */
-private fun Modifier.rotateContent(degrees: Int): Modifier = if (degrees == 0) {
+internal fun Modifier.rotateContent(degrees: Int): Modifier = if (degrees == 0) {
     this
 } else {
     layout { measurable, constraints ->
