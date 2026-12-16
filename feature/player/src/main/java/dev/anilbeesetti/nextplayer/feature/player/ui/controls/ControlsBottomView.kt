@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 import androidx.annotation.OptIn
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,6 +19,8 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.NavigateNext
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -47,13 +50,16 @@ import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
+import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.core.ui.theme.PlayerControl
 import dev.anilbeesetti.nextplayer.core.ui.theme.StyleState
 import dev.anilbeesetti.nextplayer.core.ui.theme.glassSurface
-import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.feature.player.buttons.NextButton
+import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayPauseButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSpeedButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButtonBlackAlpha
+import dev.anilbeesetti.nextplayer.feature.player.buttons.PreviousButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.RotateButton
 import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
@@ -103,154 +109,205 @@ fun ControlsBottomView(
         onPlayInBackgroundClick = onPlayInBackgroundClick,
         onPlaybackSpeedClick = onPlaybackSpeedClick,
     )
+    val collapsed = StyleState.collapsibleControls && StyleState.controlsCollapsed &&
+        !StyleState.layoutEditing
     BoxWithConstraints(modifier = modifier) {
         val useCompactControls = maxWidth < 600.dp && !isTv
-        Column(
+        Box(
             modifier = Modifier
                 .padding(systemBarsPadding.copy(top = 0.dp))
                 .padding(horizontal = 16.dp)
-                .padding(top = 16.dp)
-                .glassSurface(shape = RoundedCornerShape(28.dp))
-                .thenIf(condition = StyleState.glassMode) { padding(12.dp) }
-                .padding(
-                    bottom =
-                        16.dp.takeIf { systemBarsPadding.calculateBottomPadding() == 0.dp } ?: 0.dp,
-                ),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(top = 16.dp),
         ) {
-            Row(
+            // The glass is a separate layer: it clips, so it must not be a parent of the controls.
+            if (StyleState.glassMode) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .glassSurface(shape = RoundedCornerShape(28.dp)),
+                )
+            }
+            Column(
                 modifier = Modifier
-                    .focusProperties { onEnter = { timeButtonFocusRequester.requestFocus() } }
-                    .focusGroup(),
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .thenIf(condition = StyleState.glassMode) { padding(12.dp) }
+                    .padding(
+                        bottom =
+                            16.dp.takeIf { systemBarsPadding.calculateBottomPadding() == 0.dp } ?: 0.dp,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Row(
-                    modifier = Modifier.weight(weight = 1f),
+                    modifier = Modifier
+                        .focusProperties { onEnter = { timeButtonFocusRequester.requestFocus() } }
+                        .focusGroup(),
                     verticalAlignment = Alignment.Bottom,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    PlayerButton(
-                        modifier = Modifier.focusRequester(
-                            focusRequester = timeButtonFocusRequester,
-                        ),
-                        onClick = onToggleTimeDisplay,
-                        containerColor = PlayerButtonBlackAlpha,
-                        contentPadding = PaddingValues(
-                            horizontal = 8.dp,
-                            vertical = 1.dp,
-                        ),
+                    Row(
+                        modifier = Modifier.weight(weight = 1f),
+                        verticalAlignment = Alignment.Bottom,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        val timeTextPositionMs by remember(progressState) {
-                            derivedStateOf {
-                                val wholeSeconds =
-                                    progressState.currentPositionMs / MILLISECONDS_PER_SECOND
-                                wholeSeconds * MILLISECONDS_PER_SECOND
-                            }
-                        }
-                        Text(
-                            text = buildString {
-                                val positionText = when (showRemainingTime) {
-                                    true -> if (progressState.durationMs != C.TIME_UNSET) {
-                                        val remainingMs =
-                                            timeTextPositionMs - progressState.durationMs
-                                        getStringForTime(remainingMs)
-                                    } else {
-                                        getStringForTime(C.TIME_UNSET)
-                                    }
-
-                                    false -> getStringForTime(timeTextPositionMs)
-                                }
-                                append(positionText)
-                                append(" / ")
-                                append(getStringForTime(progressState.durationMs))
-                            },
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    }
-
-                    if (chaptersState.chapters.isNotEmpty()) {
                         PlayerButton(
-                            modifier = Modifier.weight(
-                                weight = 1f,
-                                fill = false,
-                            ),
-                            onClick = onChaptersClick,
+                            modifier = Modifier
+                                .movable("time")
+                                .focusRequester(focusRequester = timeButtonFocusRequester),
+                            onClick = onToggleTimeDisplay,
                             containerColor = PlayerButtonBlackAlpha,
                             contentPadding = PaddingValues(
-                                vertical = 1.dp,
                                 horizontal = 8.dp,
-                            ).copy(end = 2.dp),
+                                vertical = 1.dp,
+                            ),
                         ) {
-                            Row(
-                                modifier = Modifier,
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Text(
-                                    text =
-                                        chaptersState.chapters.getOrNull(
-                                            chaptersState.currentChapterIndex,
-                                        )
-                                            ?.titleOrDefault(chaptersState.currentChapterIndex)
-                                            ?: stringResource(R.string.chapters),
-                                    modifier = Modifier.weight(
-                                        weight = 1f,
-                                        fill = false,
-                                    ),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.NavigateNext,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                )
+                            val timeTextPositionMs by remember(progressState) {
+                                derivedStateOf {
+                                    val wholeSeconds =
+                                        progressState.currentPositionMs / MILLISECONDS_PER_SECOND
+                                    wholeSeconds * MILLISECONDS_PER_SECOND
+                                }
                             }
-                        }
-                    }
-                }
+                            Text(
+                                text = buildString {
+                                    val positionText = when (showRemainingTime) {
+                                        true -> if (progressState.durationMs != C.TIME_UNSET) {
+                                            val remainingMs =
+                                                timeTextPositionMs - progressState.durationMs
+                                            getStringForTime(remainingMs)
+                                        } else {
+                                            getStringForTime(C.TIME_UNSET)
+                                        }
 
-                if (!useCompactControls && (
-                        PlayerControl.SPEED in bottomControls ||
-                            PlayerControl.ROTATE in bottomControls
-                        )
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (PlayerControl.SPEED in bottomControls) {
-                            PlaybackSpeedButton(
-                                player = player,
-                                onClick = onPlaybackSpeedClick,
+                                        false -> getStringForTime(timeTextPositionMs)
+                                    }
+                                    append(positionText)
+                                    append(" / ")
+                                    append(getStringForTime(progressState.durationMs))
+                                },
+                                style = MaterialTheme.typography.labelLarge,
                             )
                         }
 
-                        if (PlayerControl.ROTATE in bottomControls) {
-                            RotateButton()
+                        if (chaptersState.chapters.isNotEmpty()) {
+                            PlayerButton(
+                                modifier = Modifier
+                                    .weight(weight = 1f, fill = false)
+                                    .movable("chapters"),
+                                onClick = onChaptersClick,
+                                containerColor = PlayerButtonBlackAlpha,
+                                contentPadding = PaddingValues(
+                                    vertical = 1.dp,
+                                    horizontal = 8.dp,
+                                ).copy(end = 2.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Text(
+                                        text =
+                                            chaptersState.chapters.getOrNull(
+                                                chaptersState.currentChapterIndex,
+                                            )
+                                                ?.titleOrDefault(chaptersState.currentChapterIndex)
+                                                ?: stringResource(R.string.chapters),
+                                        modifier = Modifier.weight(
+                                            weight = 1f,
+                                            fill = false,
+                                        ),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.NavigateNext,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (!collapsed && !useCompactControls && (
+                            PlayerControl.SPEED in bottomControls ||
+                                PlayerControl.ROTATE in bottomControls
+                            )
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (PlayerControl.SPEED in bottomControls) {
+                                MovablePlayerControl(PlayerControl.SPEED, player, actions)
+                            }
+                            if (PlayerControl.ROTATE in bottomControls) {
+                                MovablePlayerControl(PlayerControl.ROTATE, player, actions)
+                            }
+                        }
+                    }
+                    if (StyleState.collapsibleControls) {
+                        PlayerButton(
+                            modifier = Modifier.movable("collapse"),
+                            onClick = { StyleState.applyControlsCollapsed(!StyleState.controlsCollapsed) },
+                        ) {
+                            Icon(
+                                imageVector = if (collapsed) {
+                                    Icons.Rounded.KeyboardArrowUp
+                                } else {
+                                    Icons.Rounded.KeyboardArrowDown
+                                },
+                                contentDescription = stringResource(
+                                    if (collapsed) R.string.show_controls else R.string.hide_controls,
+                                ),
+                            )
                         }
                     }
                 }
+                Box(modifier = Modifier.movable("seekbar")) {
+                    PlayerSeekbar(
+                        position = progressState.currentPositionMs.toFloat(),
+                        duration = progressState.durationMs.toFloat(),
+                        chapters = chaptersState.chapters,
+                        onSeek = { onSeek(it.toLong()) },
+                        onSeekFinished = { onSeekEnd() },
+                    )
+                }
+                // TV keeps the middle controls, which hold the initial D-pad focus.
+            if (StyleState.compactTransport && !isTv) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(
+                        24.dp,
+                        alignment = Alignment.CenterHorizontally,
+                    ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    PreviousButton(
+                        player = player,
+                        modifier = Modifier.movable("mini_previous").size(36.dp),
+                    )
+                    PlayPauseButton(
+                        player = player,
+                        modifier = Modifier.movable("mini_play_pause").size(44.dp),
+                    )
+                    NextButton(
+                        player = player,
+                        modifier = Modifier.movable("mini_next").size(36.dp),
+                    )
+                }
             }
-            PlayerSeekbar(
-                position = progressState.currentPositionMs.toFloat(),
-                duration = progressState.durationMs.toFloat(),
-                chapters = chaptersState.chapters,
-                onSeek = { onSeek(it.toLong()) },
-                onSeekFinished = { onSeekEnd() },
-            )
             val rowControls = bottomControls.filter {
-                useCompactControls || (it != PlayerControl.SPEED && it != PlayerControl.ROTATE)
-            }
-            if (rowControls.isNotEmpty()) {
-                PlayerControlsRow(
-                    controls = rowControls,
-                    player = player,
-                    actions = actions,
-                    alignment = controlsAlignment,
-                )
+                    useCompactControls || (it != PlayerControl.SPEED && it != PlayerControl.ROTATE)
+                }
+                if (rowControls.isNotEmpty() && !collapsed) {
+                    PlayerControlsRow(
+                        controls = rowControls,
+                        player = player,
+                        actions = actions,
+                        alignment = controlsAlignment,
+                    )
+                }
             }
         }
     }

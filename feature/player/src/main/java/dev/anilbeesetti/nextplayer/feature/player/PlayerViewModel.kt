@@ -15,11 +15,13 @@ import dev.anilbeesetti.nextplayer.feature.player.model.DecoderServiceState
 import dev.anilbeesetti.nextplayer.feature.player.state.SubtitleOptionsEvent
 import dev.anilbeesetti.nextplayer.feature.player.state.VideoZoomEvent
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderMode
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.core.annotation.InjectedParam
 import org.koin.core.annotation.KoinViewModel
 
@@ -54,6 +56,11 @@ class PlayerViewModel(
                 stateInternal.update { it.copy(playerPreferences = prefs) }
             }
         }
+    }
+
+    /** Frame rate from the file's media info, for containers where the player doesn't report it. */
+    suspend fun videoFrameRate(uri: String): Float? = withContext(Dispatchers.IO) {
+        runCatching { mediaRepository.getVideoByUri(uri)?.videoStream?.frameRate?.toFloat() }.getOrNull()
     }
 
     override fun onAction(action: PlayerAction) {

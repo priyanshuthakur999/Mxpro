@@ -1,16 +1,19 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import androidx.media3.common.Player
 import dev.anilbeesetti.nextplayer.core.model.VideoContentScale
 import dev.anilbeesetti.nextplayer.core.ui.R
@@ -84,6 +87,7 @@ fun PlayerControlButton(
     }
 }
 
+@kotlin.OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PlayerControlsRow(
     controls: List<PlayerControl>,
@@ -92,6 +96,17 @@ fun PlayerControlsRow(
     alignment: Alignment.Horizontal,
     modifier: Modifier = Modifier,
 ) {
+    if (isCustomControlLayout()) {
+        // Wraps instead of scrolling: a scrolling row would clip buttons dragged out of it.
+        FlowRow(
+            modifier = modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, alignment = alignment),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            controls.forEach { MovablePlayerControl(it, player, actions) }
+        }
+        return
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -99,6 +114,13 @@ fun PlayerControlsRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, alignment = alignment),
     ) {
-        controls.forEach { PlayerControlButton(control = it, player = player, actions = actions) }
+        controls.forEach { MovablePlayerControl(it, player, actions) }
+    }
+}
+
+@Composable
+fun MovablePlayerControl(control: PlayerControl, player: Player?, actions: PlayerControlActions) {
+    Box(modifier = Modifier.movable("control_${control.name}")) {
+        PlayerControlButton(control = control, player = player, actions = actions)
     }
 }

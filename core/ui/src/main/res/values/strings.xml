@@ -594,6 +594,8 @@
     <string name="seekbar_preview">Drag to preview</string>
     <string name="amoled_black">AMOLED black</string>
     <string name="amoled_black_desc">Use pure #000000 backgrounds in dark theme</string>
+    <string name="match_frame_rate">Match frame rate</string>
+    <string name="match_frame_rate_desc">Switch the display refresh rate to suit the video and reduce judder. Works only on supported screens; the screen may blink while switching.</string>
     <string name="glass_mode">Glass mode</string>
     <string name="glass_mode_desc">Frosted glass app surfaces, player controls and dialogs</string>
     <string name="style_player_controls">Player controls</string>
@@ -638,4 +640,19 @@
     <string name="credits_name" translatable="false">priyanshu thakur</string>
     <string name="credits_scan_to_pay">Scan to pay with any UPI app</string>
     <string name="credits_qr_description">UPI payment QR code</string>
+    <string name="move_controls">Move player controls</string>
+    <string name="move_controls_desc">Open a video, drag any control, then tap Done. Portrait and landscape are saved separately. Touch screens only.</string>
+    <string name="reset_positions">Reset positions</string>
+    <string name="collapsible_controls">Collapsible buttons</string>
+    <string name="collapsible_controls_desc">Show an arrow in the player to hide or show the buttons</string>
+    <string name="show_controls">Show buttons</string>
+    <string name="hide_controls">Hide buttons</string>
+    <string name="compact_transport">Compact playback buttons</string>
+    <string name="compact_transport_desc">Show small previous, play and next buttons inside the seekbar panel. Touch screens only.</string>
+    <string name="mx_layout">MXPlayer UI</string>
+    <string name="mx_layout_desc">Playback buttons under the seekbar and quick buttons under the title. Replaces the button placement and compact options. Touch screens only.</string>
+    <string name="player_more_options">More options</string>
+    <string name="player_menu_playlist">Playlist</string>
+    <string name="player_menu_audio">Audio track</string>
+    <string name="player_menu_subtitles">Subtitles</string>
 </resources>

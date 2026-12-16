@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -87,6 +88,13 @@ object StyleState {
     private const val KEY_GLASS_INTENSITY = "glass_intensity"
     private const val KEY_TOP_CONTROLS = "top_controls"
     private const val KEY_APP_ICON = "app_icon"
+    private const val KEY_LAYOUT_EDITING = "layout_editing"
+    private const val KEY_COLLAPSIBLE = "collapsible_controls"
+    private const val KEY_COLLAPSED = "controls_collapsed"
+    private const val KEY_MX_LAYOUT = "mx_layout"
+    private const val KEY_COMPACT_TRANSPORT = "compact_transport"
+    private const val KEY_CONTROL_OFFSETS = "control_offsets"
+    private const val KEY_MATCH_FRAME_RATE = "match_frame_rate"
 
     private var prefs: SharedPreferences? = null
 
@@ -133,6 +141,33 @@ object StyleState {
     var appIconKey by mutableStateOf(DEFAULT_APP_ICON)
         private set
 
+    /** Run the display at a multiple of the video's frame rate while playing, to reduce judder. */
+    var matchFrameRate by mutableStateOf(false)
+        private set
+
+    /** While on, player controls can be dragged around. */
+    var layoutEditing by mutableStateOf(false)
+        private set
+
+    /** Adds an arrow to the player that hides or shows the control buttons. */
+    var collapsibleControls by mutableStateOf(false)
+        private set
+
+    var controlsCollapsed by mutableStateOf(false)
+        private set
+
+    /** Drag offset per "orientation:control" key, as a fraction of the screen size. */
+    var controlOffsets by mutableStateOf<Map<String, Offset>>(emptyMap())
+        private set
+
+    /** Previous, play and next sit small inside the seekbar panel instead of mid-screen. */
+    var compactTransport by mutableStateOf(false)
+        private set
+
+    /** Alternative arrangement of the player controls; the look stays the same. */
+    var mxLayout by mutableStateOf(false)
+        private set
+
     fun init(context: Context) {
         if (prefs != null) return
         val p = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -147,12 +182,26 @@ object StyleState {
         seekbarStyle = runCatching { SeekbarStyle.valueOf(p.getString(KEY_SEEKBAR, null) ?: "") }
             .getOrDefault(SeekbarStyle.DEFAULT)
         amoledBlack = p.getBoolean(KEY_AMOLED, false)
+        matchFrameRate = p.getBoolean(KEY_MATCH_FRAME_RATE, false)
         glassMode = p.getBoolean(KEY_GLASS, false)
         glassIntensity = p.getFloat(KEY_GLASS_INTENSITY, DEFAULT_GLASS_INTENSITY).coerceIn(0f, 1f)
         topControls = (p.getString(KEY_TOP_CONTROLS, null) ?: "").split(',')
             .mapNotNull { name -> runCatching { PlayerControl.valueOf(name) }.getOrNull() }
             .toSet()
         appIconKey = p.getString(KEY_APP_ICON, DEFAULT_APP_ICON) ?: DEFAULT_APP_ICON
+        layoutEditing = p.getBoolean(KEY_LAYOUT_EDITING, false)
+        collapsibleControls = p.getBoolean(KEY_COLLAPSIBLE, false)
+        controlsCollapsed = p.getBoolean(KEY_COLLAPSED, false)
+        mxLayout = p.getBoolean(KEY_MX_LAYOUT, false)
+        compactTransport = p.getBoolean(KEY_COMPACT_TRANSPORT, false)
+        controlOffsets = (p.getString(KEY_CONTROL_OFFSETS, null) ?: "").split('|')
+            .mapNotNull { entry ->
+                val parts = entry.split('=', ';')
+                val x = parts.getOrNull(1)?.toFloatOrNull()
+                val y = parts.getOrNull(2)?.toFloatOrNull()
+                if (x != null && y != null) parts[0] to Offset(x, y) else null
+            }
+            .toMap()
     }
 
     fun applyPalette(id: String) {
@@ -216,6 +265,42 @@ object StyleState {
         prefs?.edit()?.putString(KEY_APP_ICON, value)?.apply()
     }
 
+    fun applyMatchFrameRate(value: Boolean) {
+        matchFrameRate = value
+        prefs?.edit()?.putBoolean(KEY_MATCH_FRAME_RATE, value)?.apply()
+    }
+
+    fun applyLayoutEditing(value: Boolean) {
+        layoutEditing = value
+        prefs?.edit()?.putBoolean(KEY_LAYOUT_EDITING, value)?.apply()
+    }
+
+    fun applyCollapsibleControls(value: Boolean) {
+        collapsibleControls = value
+        prefs?.edit()?.putBoolean(KEY_COLLAPSIBLE, value)?.apply()
+    }
+
+    fun applyControlsCollapsed(value: Boolean) {
+        controlsCollapsed = value
+        prefs?.edit()?.putBoolean(KEY_COLLAPSED, value)?.apply()
+    }
+
+    fun applyControlOffsets(value: Map<String, Offset>) {
+        controlOffsets = value
+        val encoded = value.entries.joinToString("|") { "${it.key}=${it.value.x};${it.value.y}" }
+        prefs?.edit()?.putString(KEY_CONTROL_OFFSETS, encoded)?.apply()
+    }
+
+    fun applyCompactTransport(value: Boolean) {
+        compactTransport = value
+        prefs?.edit()?.putBoolean(KEY_COMPACT_TRANSPORT, value)?.apply()
+    }
+
+    fun applyMxLayout(value: Boolean) {
+        mxLayout = value
+        prefs?.edit()?.putBoolean(KEY_MX_LAYOUT, value)?.apply()
+    }
+
     fun reset() {
         applyPalette(StylePalettes.DEFAULT_ID)
         applyAccentHue(NO_ACCENT)
@@ -229,6 +314,13 @@ object StyleState {
         applyGlassIntensity(DEFAULT_GLASS_INTENSITY)
         applyTopControls(emptySet())
         applyAppIconKey(DEFAULT_APP_ICON)
+        applyMatchFrameRate(false)
+        applyLayoutEditing(false)
+        applyCollapsibleControls(false)
+        applyControlsCollapsed(false)
+        applyMxLayout(false)
+        applyCompactTransport(false)
+        applyControlOffsets(emptyMap())
     }
 
     const val NO_ACCENT = -1f

@@ -31,6 +31,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -138,8 +139,45 @@ fun StyleScreen() {
 
             GlassSection()
 
+            SwitchRow(
+                title = stringResource(R.string.match_frame_rate),
+                description = stringResource(R.string.match_frame_rate_desc),
+                checked = StyleState.matchFrameRate,
+                onCheckedChange = StyleState::applyMatchFrameRate,
+            )
+
             ListSectionTitle(text = stringResource(R.string.style_player_controls))
             PlayerControlsSection()
+
+            SwitchRow(
+                title = stringResource(R.string.mx_layout),
+                description = stringResource(R.string.mx_layout_desc),
+                checked = StyleState.mxLayout,
+                onCheckedChange = StyleState::applyMxLayout,
+            )
+            SwitchRow(
+                title = stringResource(R.string.move_controls),
+                description = stringResource(R.string.move_controls_desc),
+                checked = StyleState.layoutEditing,
+                onCheckedChange = StyleState::applyLayoutEditing,
+            )
+            if (StyleState.controlOffsets.isNotEmpty()) {
+                TextButton(onClick = { StyleState.applyControlOffsets(emptyMap()) }) {
+                    Text(text = stringResource(R.string.reset_positions))
+                }
+            }
+            SwitchRow(
+                title = stringResource(R.string.compact_transport),
+                description = stringResource(R.string.compact_transport_desc),
+                checked = StyleState.compactTransport,
+                onCheckedChange = StyleState::applyCompactTransport,
+            )
+            SwitchRow(
+                title = stringResource(R.string.collapsible_controls),
+                description = stringResource(R.string.collapsible_controls_desc),
+                checked = StyleState.collapsibleControls,
+                onCheckedChange = StyleState::applyCollapsibleControls,
+            )
 
             ListSectionTitle(text = stringResource(R.string.style_app_icon))
             AppIconSection()

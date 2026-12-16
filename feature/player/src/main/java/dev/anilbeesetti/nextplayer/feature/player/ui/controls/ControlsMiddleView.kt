@@ -38,12 +38,14 @@ fun ControlsMiddleView(modifier: Modifier = Modifier, player: Player?) {
         ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PreviousButton(player = player)
+        PreviousButton(player = player, modifier = Modifier.movable("previous"))
         PlayPauseButton(
             player = player,
-            modifier = Modifier.focusRequester(focusRequester = playPauseFocusRequester),
+            modifier = Modifier
+                .movable("play_pause")
+                .focusRequester(focusRequester = playPauseFocusRequester),
         )
-        NextButton(player = player)
+        NextButton(player = player, modifier = Modifier.movable("next"))
     }
 }
 

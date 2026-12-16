@@ -26,6 +26,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.core.ui.theme.StyleState
 import dev.anilbeesetti.nextplayer.feature.player.state.ControlsVisibilityState
 import dev.anilbeesetti.nextplayer.feature.player.state.PlayerOrientationEffect
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberBrightnessState
@@ -140,6 +141,14 @@ internal fun MediaPlayerContent(
             player = player,
             screenOrientation = playerPreferences.playerScreenOrientation,
             orientationOverride = api?.orientation,
+        )
+    }
+    if (!isPreview) {
+        FrameRateMatchEffect(
+            player = player,
+            enabled = StyleState.matchFrameRate &&
+                pictureInPictureState?.isInPictureInPictureMode != true,
+            loadFrameRate = viewModel::videoFrameRate,
         )
     }
     val errorState = rememberErrorState(player = player)
