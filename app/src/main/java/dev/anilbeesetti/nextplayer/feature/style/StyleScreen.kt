@@ -59,6 +59,8 @@ import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPaddi
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.StyledSeekSlider
 import dev.anilbeesetti.nextplayer.core.ui.theme.ControlStyle
+import dev.anilbeesetti.nextplayer.core.ui.theme.FolderCardStyle
+import dev.anilbeesetti.nextplayer.core.ui.theme.GestureIndicatorStyle
 import dev.anilbeesetti.nextplayer.core.ui.theme.PlayerControl
 import dev.anilbeesetti.nextplayer.core.ui.theme.SeekbarStyle
 import dev.anilbeesetti.nextplayer.core.ui.theme.StyleFont
@@ -129,6 +131,54 @@ fun StyleScreen() {
                 description = stringResource(R.string.dynamic_video_color_desc),
                 checked = StyleState.dynamicVideoColor,
                 onCheckedChange = StyleState::applyDynamicVideoColor,
+            )
+
+            SwitchRow(
+                title = stringResource(R.string.ambient_glow),
+                description = stringResource(R.string.ambient_glow_desc),
+                checked = StyleState.ambientGlow,
+                onCheckedChange = StyleState::applyAmbientGlow,
+            )
+
+            Text(
+                text = stringResource(R.string.gesture_indicator_style),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(top = 4.dp),
+            ) {
+                GestureIndicatorStyle.entries.forEach { option ->
+                    FilterChip(
+                        selected = StyleState.gestureIndicatorStyle == option,
+                        onClick = { StyleState.applyGestureIndicatorStyle(option) },
+                        label = { Text(text = stringResource(option.labelRes)) },
+                    )
+                }
+            }
+
+            ListSectionTitle(text = stringResource(R.string.style_home))
+            Text(
+                text = stringResource(R.string.folder_card_style),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(top = 4.dp),
+            ) {
+                FolderCardStyle.entries.forEach { option ->
+                    FilterChip(
+                        selected = StyleState.folderCardStyle == option,
+                        onClick = { StyleState.applyFolderCardStyle(option) },
+                        label = { Text(text = stringResource(option.labelRes)) },
+                    )
+                }
+            }
+            SwitchRow(
+                title = stringResource(R.string.resume_card),
+                description = stringResource(R.string.resume_card_desc),
+                checked = StyleState.resumeCard,
+                onCheckedChange = StyleState::applyResumeCard,
             )
 
             ListSectionTitle(text = stringResource(R.string.seekbar_style))

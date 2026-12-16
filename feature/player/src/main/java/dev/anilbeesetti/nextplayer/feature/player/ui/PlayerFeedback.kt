@@ -3,6 +3,8 @@ package dev.anilbeesetti.nextplayer.feature.player.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -35,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
+import dev.anilbeesetti.nextplayer.core.ui.theme.StyleState
 import dev.anilbeesetti.nextplayer.feature.player.extensions.formatted
 import dev.anilbeesetti.nextplayer.feature.player.state.TapGestureState
 import dev.anilbeesetti.nextplayer.feature.player.state.VerticalGesture
@@ -169,10 +172,11 @@ internal fun BoxScope.PlayerVerticalGestureIndicators(
         AnimatedVisibility(
             modifier = Modifier.align(Alignment.CenterStart),
             visible = activeGesture == VerticalGesture.VOLUME,
-            enter = fadeIn(),
-            exit = fadeOut(),
+            enter = fadeIn() + scaleIn(initialScale = 0.85f),
+            exit = fadeOut() + scaleOut(targetScale = 0.85f),
         ) {
-            VerticalProgressView(
+            StyledGestureIndicator(
+                style = StyleState.gestureIndicatorStyle,
                 value = volumePercentage,
                 maxValue = maxVolumePercentage,
                 icon = painterResource(coreUiR.drawable.ic_volume),
@@ -182,10 +186,11 @@ internal fun BoxScope.PlayerVerticalGestureIndicators(
         AnimatedVisibility(
             modifier = Modifier.align(Alignment.CenterEnd),
             visible = activeGesture == VerticalGesture.BRIGHTNESS,
-            enter = fadeIn(),
-            exit = fadeOut(),
+            enter = fadeIn() + scaleIn(initialScale = 0.85f),
+            exit = fadeOut() + scaleOut(targetScale = 0.85f),
         ) {
-            VerticalProgressView(
+            StyledGestureIndicator(
+                style = StyleState.gestureIndicatorStyle,
                 value = brightnessPercentage,
                 icon = painterResource(coreUiR.drawable.ic_brightness),
             )

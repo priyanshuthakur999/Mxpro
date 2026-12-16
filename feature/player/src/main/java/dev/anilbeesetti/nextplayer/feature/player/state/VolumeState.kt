@@ -167,6 +167,11 @@ class VolumeState(
             minimumValue = 0,
             maximumValue = maxVolume,
         )
+        // Drag events repeat the same step many times; skip the redundant system calls that cause stutter.
+        val isAlreadyApplied = clampedVolume == currentVolume &&
+            audioManager.currentStreamVolume == clampedVolume.coerceAtMost(systemMaxVolume)
+        if (isAlreadyApplied && !showVolumePanel) return
+
         currentVolume = clampedVolume
         volumePercentage = calculateVolumePercentage()
 

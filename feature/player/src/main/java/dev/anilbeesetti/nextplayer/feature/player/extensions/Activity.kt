@@ -7,6 +7,7 @@ import android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_OFF
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat.Type
 import androidx.core.view.WindowInsetsControllerCompat
+import kotlin.math.roundToInt
 
 /**
 * Must call this function after any configuration done to activity to keep system bars behaviour
@@ -46,4 +47,4 @@ val Activity.currentBrightness: Float
     }
 
 val Activity.brightnessPercentage: Int
-    get() = (currentBrightness / BRIGHTNESS_OVERRIDE_FULL * 100).toInt()
+    get() = (currentBrightness / BRIGHTNESS_OVERRIDE_FULL * 100).roundToInt()

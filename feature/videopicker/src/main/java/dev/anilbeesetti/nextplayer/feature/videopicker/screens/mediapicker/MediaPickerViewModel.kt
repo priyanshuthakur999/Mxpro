@@ -39,6 +39,7 @@ import dev.anilbeesetti.nextplayer.core.ui.base.MviViewModel
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.SelectionItem
 import java.io.File
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -49,6 +50,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.core.annotation.InjectedParam
 import org.koin.core.annotation.KoinViewModel
 
@@ -71,6 +73,22 @@ class MediaPickerViewModel(
 ) : MviViewModel<MediaPickerUiState, MediaPickerAction>() {
 
     data class Input(val folderId: String?)
+
+    private val folderThumbnailCache = mutableMapOf<String, List<String>>()
+
+    /** Newest videos of [folder] (subfolders included), used as covers for the folder cards. */
+    suspend fun loadFolderThumbnails(folder: Folder, count: Int): List<String> {
+        val key = "${folder.path}#${folder.videosCount}#$count"
+        folderThumbnailCache[key]?.let { return it }
+        val uris = withContext(Dispatchers.IO) {
+            mediaRepository.fetchVideos(folderPath = folder.path)
+                .sortedByDescending { it.dateModified }
+                .take(count)
+                .map { it.uriString }
+        }
+        folderThumbnailCache[key] = uris
+        return uris
+    }
 
     data class Output(
         val navigateUp: () -> Unit,

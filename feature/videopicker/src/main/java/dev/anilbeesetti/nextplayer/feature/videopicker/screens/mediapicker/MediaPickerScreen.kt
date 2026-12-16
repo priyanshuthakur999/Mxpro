@@ -143,6 +143,7 @@ fun MediaPickerScreen(viewModel: MediaPickerViewModel) {
     MediaPickerScreenContent(
         state = state,
         onAction = viewModel::onAction,
+        loadFolderThumbnails = viewModel::loadFolderThumbnails,
     )
 }
 
@@ -155,6 +156,7 @@ fun MediaPickerScreen(viewModel: MediaPickerViewModel) {
 internal fun MediaPickerScreenContent(
     state: MediaPickerUiState,
     onAction: (MediaPickerAction) -> Unit = {},
+    loadFolderThumbnails: suspend (Folder, Int) -> List<String> = { _, _ -> emptyList() },
 ) {
     val selectionManager = rememberSelectionManager()
     val context = LocalContext.current
@@ -463,6 +465,8 @@ internal fun MediaPickerScreenContent(
                             MediaView(
                                 recentlyPlayedVideo = state.recentlyPlayedVideo,
                                 recentlyPlayedFolder = state.recentlyPlayedFolder,
+                                showResumeCard = state.folderName == null,
+                                loadFolderThumbnails = viewModel::loadFolderThumbnails,
                                 mediaHolder = mediaHolder,
                                 preferences = state.preferences,
                                 onFolderClick = {

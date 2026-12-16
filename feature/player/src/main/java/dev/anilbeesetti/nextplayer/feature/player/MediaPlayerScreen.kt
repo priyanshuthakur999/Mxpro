@@ -40,6 +40,7 @@ import dev.anilbeesetti.nextplayer.feature.player.state.rememberTapGestureState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberVideoZoomAndContentScaleState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberVolumeAndBrightnessGestureState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberVolumeState
+import dev.anilbeesetti.nextplayer.feature.player.ui.AmbientGlow
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerErrorDialogs
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerGestures
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerVerticalGestureIndicators
@@ -194,6 +195,9 @@ internal fun MediaPlayerContent(
     }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
+        if (StyleState.ambientGlow && pictureInPictureState?.isInPictureInPictureMode != true) {
+            AmbientGlow(player = player)
+        }
         if (pictureInPictureState != null) {
             PlayerContentFrame(
                 player = player,

@@ -17,6 +17,7 @@ import androidx.core.util.Consumer
 import dev.anilbeesetti.nextplayer.feature.player.PlayerActivity
 import dev.anilbeesetti.nextplayer.feature.player.extensions.brightnessPercentage
 import dev.anilbeesetti.nextplayer.feature.player.extensions.currentBrightness
+import kotlin.math.roundToInt
 
 @Composable
 fun rememberBrightnessState(): BrightnessState {
@@ -59,7 +60,7 @@ class BrightnessState(private val activity: PlayerActivity) {
         if (isInPictureInPictureMode) {
             brightnessBeforePictureInPicture = playerBrightness
             currentBrightness = playerBrightness
-            brightnessPercentage = (playerBrightness / maxBrightness * 100).toInt()
+            brightnessPercentage = (playerBrightness / maxBrightness * 100).roundToInt()
         } else {
             setWindowBrightness(brightness = playerBrightness)
         }
@@ -67,6 +68,8 @@ class BrightnessState(private val activity: PlayerActivity) {
 
     private fun setWindowBrightness(brightness: Float) {
         val windowAttributes = activity.window.attributes
+        // Re-applying identical window attributes forces a needless relayout during swipes.
+        if (windowAttributes.screenBrightness == brightness) return
         windowAttributes.screenBrightness = brightness
         activity.window.attributes = windowAttributes
     }

@@ -49,6 +49,21 @@ enum class StyleFont(@StringRes val labelRes: Int, val family: FontFamily?) {
     ),
 }
 
+/** Look of the volume and brightness indicators shown while swiping in the player. */
+enum class GestureIndicatorStyle(@StringRes val labelRes: Int) {
+    DEFAULT(R.string.gesture_indicator_default),
+    PILL(R.string.gesture_indicator_pill),
+    RING(R.string.gesture_indicator_ring),
+}
+
+/** How folders are drawn on the home screen. */
+enum class FolderCardStyle(@StringRes val labelRes: Int) {
+    DEFAULT(R.string.folder_style_default),
+    COMPACT(R.string.folder_style_compact),
+    POSTER(R.string.folder_style_poster),
+    COLLAGE(R.string.folder_style_collage),
+}
+
 enum class SeekbarStyle(@StringRes val labelRes: Int) {
     DEFAULT(R.string.seekbar_style_default),
     THIN_LINE(R.string.seekbar_thin_line),
@@ -97,6 +112,10 @@ object StyleState {
     private const val KEY_COMPACT_TRANSPORT = "compact_transport"
     private const val KEY_CONTROL_OFFSETS = "control_offsets"
     private const val KEY_MATCH_FRAME_RATE = "match_frame_rate"
+    private const val KEY_AMBIENT_GLOW = "ambient_glow"
+    private const val KEY_FOLDER_CARD_STYLE = "folder_card_style"
+    private const val KEY_RESUME_CARD = "resume_card"
+    private const val KEY_GESTURE_INDICATOR = "gesture_indicator_style"
 
     private var prefs: SharedPreferences? = null
 
@@ -189,6 +208,20 @@ object StyleState {
     var thumbnailCorner by mutableFloatStateOf(-1f)
         private set
 
+    /** Soft light in the black margins around the video, taken from the video's own colors. */
+    var ambientGlow by mutableStateOf(false)
+        private set
+
+    var folderCardStyle by mutableStateOf(FolderCardStyle.DEFAULT)
+        private set
+
+    /** Big "continue watching" card for the last played video at the top of the home screen. */
+    var resumeCard by mutableStateOf(true)
+        private set
+
+    var gestureIndicatorStyle by mutableStateOf(GestureIndicatorStyle.DEFAULT)
+        private set
+
     fun init(context: Context) {
         if (prefs != null) return
         val p = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -219,6 +252,14 @@ object StyleState {
         controlStyle = ControlStyle.entries.firstOrNull { it.name == p.getString("control_style", null) }
             ?: ControlStyle.DEFAULT
         thumbnailCorner = p.getFloat("thumbnail_corner", -1f)
+        ambientGlow = p.getBoolean(KEY_AMBIENT_GLOW, false)
+        folderCardStyle = FolderCardStyle.entries
+            .firstOrNull { it.name == p.getString(KEY_FOLDER_CARD_STYLE, null) }
+            ?: FolderCardStyle.DEFAULT
+        resumeCard = p.getBoolean(KEY_RESUME_CARD, true)
+        gestureIndicatorStyle = GestureIndicatorStyle.entries
+            .firstOrNull { it.name == p.getString(KEY_GESTURE_INDICATOR, null) }
+            ?: GestureIndicatorStyle.DEFAULT
         snapToGrid = p.getBoolean(KEY_SNAP_TO_GRID, true)
         compactTransport = p.getBoolean(KEY_COMPACT_TRANSPORT, false)
         controlOffsets = (p.getString(KEY_CONTROL_OFFSETS, null) ?: "").split('|')
@@ -354,7 +395,31 @@ object StyleState {
         prefs?.edit()?.putFloat("thumbnail_corner", value)?.apply()
     }
 
+    fun applyAmbientGlow(value: Boolean) {
+        ambientGlow = value
+        prefs?.edit()?.putBoolean(KEY_AMBIENT_GLOW, value)?.apply()
+    }
+
+    fun applyFolderCardStyle(value: FolderCardStyle) {
+        folderCardStyle = value
+        prefs?.edit()?.putString(KEY_FOLDER_CARD_STYLE, value.name)?.apply()
+    }
+
+    fun applyResumeCard(value: Boolean) {
+        resumeCard = value
+        prefs?.edit()?.putBoolean(KEY_RESUME_CARD, value)?.apply()
+    }
+
+    fun applyGestureIndicatorStyle(value: GestureIndicatorStyle) {
+        gestureIndicatorStyle = value
+        prefs?.edit()?.putString(KEY_GESTURE_INDICATOR, value.name)?.apply()
+    }
+
     fun reset() {
+        applyGestureIndicatorStyle(GestureIndicatorStyle.DEFAULT)
+        applyAmbientGlow(false)
+        applyFolderCardStyle(FolderCardStyle.DEFAULT)
+        applyResumeCard(true)
         applyLiquidGlass(false)
         applyControlStyle(ControlStyle.DEFAULT)
         applyThumbnailCorner(-1f)

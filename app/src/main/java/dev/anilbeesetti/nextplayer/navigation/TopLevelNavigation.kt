@@ -47,6 +47,7 @@ import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -272,26 +273,25 @@ fun TopLevelNavState.isNavigationBetweenTopLevelDestinations(
         contains(targetState.entries.lastOrNull()?.contentKey)
 }
 
-// Timings measured from the system activity transition (ColorOS 16 Settings), which apps can't
-// borrow directly for in-activity navigation.
-private const val PUSH_DURATION_MILLIS = 260
-private const val POP_DURATION_MILLIS = 240
+// Push is a quick decelerating slide (fast start, soft landing); pop is a touch shorter.
+private const val PUSH_DURATION_MILLIS = 300
+private const val POP_DURATION_MILLIS = 250
 private val PushEasing = CubicBezierEasing(
-    0.3f,
-    0.7f,
-    0.5f,
+    0.22f,
+    1f,
+    0.36f,
     1f,
 )
 private val PopEasing = CubicBezierEasing(
-    0.3f,
-    0.3f,
-    0.3f,
+    0.32f,
+    0.72f,
+    0f,
     1f,
 )
-private const val SLIDE_DIVISOR = 8
-private const val PARALLAX_DIVISOR = 16
+private const val PARALLAX_DIVISOR = 4
 private const val PREDICTIVE_PARALLAX_FRACTION = 0.25f
-private const val MAX_SCRIM_ALPHA = 0.25f
+private const val MAX_SCRIM_ALPHA = 0.18f
+private const val TAB_FADE_MILLIS = 120
 
 // Quick Back can select the pop spec while the animated scenes still describe the push.
 // Keep the direction tied to those scenes so the slide can reverse smoothly.
@@ -311,13 +311,13 @@ internal fun TopLevelNavState.navigationTransition(
     ) {
         return fadeIn(
             animationSpec = tween(
-                durationMillis = 150,
+                durationMillis = TAB_FADE_MILLIS,
                 easing = LinearEasing,
             ),
         ) togetherWith
             fadeOut(
                 animationSpec = tween(
-                    durationMillis = 150,
+                    durationMillis = TAB_FADE_MILLIS,
                     easing = LinearEasing,
                 ),
             )
@@ -337,17 +337,16 @@ internal fun TopLevelNavState.navigationTransition(
         )
     }
 
-    // A short slide with a fade moves far fewer pixels than a full width slide, so it feels quicker
-    // and hides the first frames of the incoming list.
+    // The new screen slides over the old one while the old one drifts back a quarter of the width
+    // (parallax). Both screens are opaque, so no fades are needed and nothing shows through.
     val duration = if (isPop) POP_DURATION_MILLIS else PUSH_DURATION_MILLIS
     val easing = if (isPop) PopEasing else PushEasing
     val slideSpec = tween<IntOffset>(durationMillis = duration, easing = easing)
-    val fadeSpec = tween<Float>(durationMillis = duration * 2 / 3, easing = LinearEasing)
     return if (isPop) {
         slideInHorizontally(slideSpec) { -it / PARALLAX_DIVISOR } togetherWith
-            slideOutHorizontally(slideSpec) { it / SLIDE_DIVISOR } + fadeOut(fadeSpec)
+            slideOutHorizontally(slideSpec) { it }
     } else {
-        slideInHorizontally(slideSpec) { it / SLIDE_DIVISOR } + fadeIn(fadeSpec) togetherWith
+        slideInHorizontally(slideSpec) { it } togetherWith
             slideOutHorizontally(slideSpec) { -it / PARALLAX_DIVISOR }
     }
 }
@@ -430,6 +429,10 @@ fun NextNavigationBar(
     showFabOnly: Boolean = false,
 ) {
     val isTv = LocalContext.current.isTelevision
+    val glass = StyleState.glassMode
+    val shadowPx = with(LocalDensity.current) { 6.dp.toPx() }
+    val fabBackdrop = LocalGlassBackdrop.current
+    val fabLens = rememberGraphicsLayer()
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -471,6 +474,20 @@ fun NextNavigationBar(
                         .testTag(tag = "top_level_fab")
                         .focusRequester(focusRequester = fabFocusRequester)
                         .tvFocusRing(shape = CircleShape)
+                        // Same surface stack as the navigation bar, so the two read as one family.
+                        .thenIf(condition = !glass) {
+                            graphicsLayer(shadowElevation = shadowPx, shape = CircleShape)
+                        }
+                        .clip(shape = CircleShape)
+                        .then(
+                            if (glass && StyleState.liquidGlass && fabBackdrop != null && isLiquidRefractionSupported) {
+                                Modifier.liquidRefraction(fabBackdrop, fabLens)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .thenIf(condition = !glass) { background(MaterialTheme.colorScheme.surfaceContainer) }
+                        .glassSurface(shape = CircleShape, rim = glassRimColor())
                         .focusProperties {
                             if (isTv) {
                                 up =
@@ -479,32 +496,40 @@ fun NextNavigationBar(
                             }
                         },
                     shape = CircleShape,
+                    containerColor = Color.Transparent,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    elevation = FloatingActionButtonDefaults.elevation(
+                        defaultElevation = 0.dp,
+                        pressedElevation = 0.dp,
+                        focusedElevation = 0.dp,
+                        hoveredElevation = 0.dp,
+                    ),
                 ) {
                     AnimatedContent(
                         targetState = fab,
                         transitionSpec = {
                             fadeIn(
                                 animationSpec = tween(
-                                    durationMillis = 250,
+                                    durationMillis = 180,
                                     easing = FastOutSlowInEasing,
                                 ),
                             ) +
                                 scaleIn(
                                     animationSpec = tween(
-                                        durationMillis = 250,
+                                        durationMillis = 180,
                                         easing = FastOutSlowInEasing,
                                     ),
                                     initialScale = 0.25f,
                                 ) togetherWith
                                 fadeOut(
                                     animationSpec = tween(
-                                        durationMillis = 250,
+                                        durationMillis = 180,
                                         easing = FastOutSlowInEasing,
                                     ),
                                 ) +
                                 scaleOut(
                                     animationSpec = tween(
-                                        durationMillis = 250,
+                                        durationMillis = 180,
                                         easing = FastOutSlowInEasing,
                                     ),
                                     targetScale = 0.25f,
@@ -565,17 +590,23 @@ fun NavigationView(
     var isPillPlaced by remember { mutableStateOf(false) }
     LaunchedEffect(targetLeft) {
         val left = targetLeft ?: return@LaunchedEffect
-        if (isPillPlaced) {
-            pillLeft.animateTo(left, spring(dampingRatio = 0.75f, stiffness = if (isDragging) 1500f else 500f))
-        } else {
-            pillLeft.snapTo(left)
-            isPillPlaced = true
+        when {
+            !isPillPlaced -> {
+                pillLeft.snapTo(left)
+                isPillPlaced = true
+            }
+            // Track the finger 1:1 instead of chasing it with a spring.
+            isDragging -> pillLeft.snapTo(left)
+            else -> pillLeft.animateTo(
+                left,
+                spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMedium),
+            )
         }
     }
     // The pill swells like a lens while it is being dragged.
     val pillScale by animateFloatAsState(
         targetValue = if (isDragging) 1.3f else 1f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow),
+        animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium),
         label = "nav_pill_scale",
     )
 
@@ -606,7 +637,10 @@ fun NavigationView(
                 }
                 Box(
                     modifier = Modifier
-                        .offset { IntOffset(pillLeft.value.roundToInt(), 0) }
+                        .offset {
+                            val x = if (isDragging) targetLeft ?: pillLeft.value else pillLeft.value
+                            IntOffset(x.roundToInt(), 0)
+                        }
                         .size(size)
                         .graphicsLayer {
                             scaleX = pillScale

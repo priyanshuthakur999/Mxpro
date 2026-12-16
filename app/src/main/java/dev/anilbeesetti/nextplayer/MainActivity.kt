@@ -8,6 +8,10 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -318,8 +322,10 @@ fun NavigationLayout(
             bottomBar = {
                 AnimatedVisibility(
                     visible = showNavigation && showBottomBar,
-                    enter = fadeIn() + slideInVertically { it },
-                    exit = fadeOut() + slideOutVertically { it },
+                    enter = fadeIn(tween(durationMillis = 180, easing = LinearOutSlowInEasing)) +
+                        slideInVertically(tween(durationMillis = 260, easing = FastOutSlowInEasing)) { it },
+                    exit = fadeOut(tween(durationMillis = 120, easing = LinearEasing)) +
+                        slideOutVertically(tween(durationMillis = 200, easing = FastOutSlowInEasing)) { it },
                 ) {
                     CompositionLocalProvider(LocalGlassBackdrop provides backdrop.takeIf { refract }) {
                         NextNavigationBar(
@@ -367,8 +373,16 @@ fun NavigationLayout(
         )
         AnimatedVisibility(
             visible = showNavRail && showNavigation,
-            enter = fadeIn() + expandHorizontally(expandFrom = Alignment.Start),
-            exit = fadeOut() + shrinkHorizontally(shrinkTowards = Alignment.Start),
+            enter = fadeIn(tween(durationMillis = 180, easing = LinearOutSlowInEasing)) +
+                expandHorizontally(
+                    animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+                    expandFrom = Alignment.Start,
+                ),
+            exit = fadeOut(tween(durationMillis = 120, easing = LinearEasing)) +
+                shrinkHorizontally(
+                    animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+                    shrinkTowards = Alignment.Start,
+                ),
         ) {
             NextNavigationRail(
                 state = state,

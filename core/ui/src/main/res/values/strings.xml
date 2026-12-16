@@ -582,6 +582,22 @@
     </plurals>
 
     <!-- Style: dynamic color, seekbar, AMOLED, glass, credits -->
+    <string name="gesture_indicator_style">Volume and brightness indicator</string>
+    <string name="gesture_indicator_default">Default</string>
+    <string name="gesture_indicator_pill">Pill</string>
+    <string name="gesture_indicator_ring">Ring</string>
+    <string name="ambient_glow">Ambient glow</string>
+    <string name="ambient_glow_desc">Soft light from the video\'s colors in the dark space around it. Works with videos stored on this device</string>
+    <string name="style_home">Home screen</string>
+    <string name="folder_card_style">Folder cards</string>
+    <string name="folder_style_default">Default</string>
+    <string name="folder_style_compact">Compact</string>
+    <string name="folder_style_poster">Poster</string>
+    <string name="folder_style_collage">Collage</string>
+    <string name="resume_card">Continue watching card</string>
+    <string name="resume_card_desc">Show the last played video as a big preview with its progress at the top of Home</string>
+    <string name="continue_watching">Continue watching</string>
+    <string name="watch_again">Watch again</string>
     <string name="dynamic_video_color">Dynamic color from video</string>
     <string name="dynamic_video_color_desc">Tint the player controls with the dominant color of the current video</string>
     <string name="seekbar_style">Seekbar style</string>

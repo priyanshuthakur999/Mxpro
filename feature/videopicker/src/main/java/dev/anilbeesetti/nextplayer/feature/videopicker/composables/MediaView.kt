@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -31,6 +32,8 @@ import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.domain.MediaHolder
 import dev.anilbeesetti.nextplayer.core.model.ApplicationPreferences
 import dev.anilbeesetti.nextplayer.core.model.Folder
+import dev.anilbeesetti.nextplayer.core.ui.theme.FolderCardStyle
+import dev.anilbeesetti.nextplayer.core.ui.theme.StyleState
 import dev.anilbeesetti.nextplayer.core.model.MediaLayoutMode
 import dev.anilbeesetti.nextplayer.core.model.MediaViewMode
 import dev.anilbeesetti.nextplayer.core.model.Video
@@ -63,6 +66,8 @@ fun MediaView(
     modifier: Modifier = Modifier,
     focusState: RestorableFocusState = rememberRestorableFocusState(),
     autoFocus: Boolean = true,
+    showResumeCard: Boolean = false,
+    loadFolderThumbnails: suspend (Folder, Int) -> List<String> = { _, _ -> emptyList() },
     onFolderClick: (String) -> Unit,
     onVideoClick: (Uri) -> Unit,
 ) {
@@ -70,7 +75,12 @@ fun MediaView(
 
     val context = LocalContext.current
     val isTv = remember { context.isTelevision }
-    val folderMinWidth = if (isTv) 160.dp else 90.dp
+    val folderStyle = StyleState.folderCardStyle
+    val folderMinWidth = when {
+        isTv -> 160.dp
+        folderStyle == FolderCardStyle.POSTER || folderStyle == FolderCardStyle.COLLAGE -> 150.dp
+        else -> 90.dp
+    }
     val videoMinWidth = if (isTv) 240.dp else 130.dp
 
     BoxWithConstraints {
@@ -121,6 +131,19 @@ fun MediaView(
             verticalArrangement = Arrangement.spacedBy(space = itemSpacing),
             horizontalArrangement = Arrangement.spacedBy(space = itemSpacing),
         ) {
+            if (showResumeCard && StyleState.resumeCard && recentlyPlayedVideo != null) {
+                item(
+                    key = "resume_card",
+                    span = { GridItemSpan(currentLineSpan = maxLineSpan) },
+                ) {
+                    ResumeCard(
+                        video = recentlyPlayedVideo,
+                        preferences = preferences,
+                        onClick = { onVideoClick(recentlyPlayedVideo.uriString.toUri()) },
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                }
+            }
             if (showHeaders && mediaHolder.folders.isNotEmpty()) {
                 item(span = { GridItemSpan(currentLineSpan = maxLineSpan) }) {
                     ListSectionTitle(
@@ -150,6 +173,7 @@ fun MediaView(
                     selected = selected,
                     isFirstItem = index == 0,
                     isLastItem = index == mediaHolder.folders.lastIndex,
+                    loadThumbnails = loadFolderThumbnails,
                     onClick = {
                         if (selectionManager.isInSelectionMode) {
                             haptic.performHapticFeedback(HapticFeedbackType.VirtualKey)
