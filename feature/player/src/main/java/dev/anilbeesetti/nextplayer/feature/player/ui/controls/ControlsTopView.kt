@@ -65,7 +65,8 @@ fun ControlsTopView(
     val decoderDescription = stringResource(R.string.select_decoders)
     // Add top spacing only when the system bars don't already provide it (e.g. on TV / landscape).
     val extraTopPadding = if (systemBarsPadding.calculateTopPadding() == 0.dp) 16.dp else 0.dp
-    val isTv = remember { LocalContext.current.isTelevision }
+    val context = LocalContext.current
+    val isTv = remember { context.isTelevision }
     val movedControls = if (controlActions == null) {
         emptyList()
     } else {
