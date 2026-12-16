@@ -361,12 +361,6 @@ private fun PlayerLayoutPage() {
         checked = StyleState.compactTransport,
         onCheckedChange = StyleState::applyCompactTransport,
     )
-    SwitchRow(
-        title = stringResource(R.string.rotate_controls_with_video),
-        description = stringResource(R.string.rotate_controls_with_video_desc),
-        checked = StyleState.rotateControlsWithVideo,
-        onCheckedChange = StyleState::applyRotateControlsWithVideo,
-    )
 
     ListSectionTitle(text = stringResource(R.string.style_player_arrange))
     TextButton(onClick = { context.startActivity(Intent(context, LayoutEditorActivity::class.java)) }) {

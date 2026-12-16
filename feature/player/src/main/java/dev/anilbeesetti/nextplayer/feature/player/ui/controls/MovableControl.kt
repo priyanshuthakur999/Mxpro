@@ -28,12 +28,22 @@ import androidx.compose.ui.unit.toSize
 import dev.anilbeesetti.nextplayer.core.ui.theme.StyleState
 import kotlin.math.roundToInt
 
+/** True while the window is wider than it is tall. */
+@Composable
+fun isLandscapeWindow(): Boolean {
+    val size = LocalWindowInfo.current.containerSize
+    return size.width > size.height
+}
+
+/** The MX arrangement is used when chosen in Style, and always in landscape. */
+@Composable
+fun useMxLayout(): Boolean = StyleState.mxLayout || isLandscapeWindow()
+
 /** Portrait and landscape keep separate positions. */
 @Composable
 private fun orientationPrefix(): String {
-    val size = LocalWindowInfo.current.containerSize
-    val layout = if (StyleState.mxLayout) "mx-" else ""
-    return layout + if (size.width > size.height) "l:" else "p:"
+    val layout = if (useMxLayout()) "mx-" else ""
+    return layout + if (isLandscapeWindow()) "l:" else "p:"
 }
 
 /** True when controls must not be clipped by scrolling rows or panels. */

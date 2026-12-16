@@ -47,6 +47,7 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.controls.MxBottomView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.MxQuickRow
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerControlActions
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerSeekbar
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.useMxLayout
 import dev.anilbeesetti.nextplayer.feature.player.ui.titleOrDefault
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderMode
 
@@ -97,7 +98,7 @@ fun PlayerControls(
         }
     }
     // TV keeps the default layout, which D-pad focus is built around.
-    val mxLayout = StyleState.mxLayout && !isTv
+    val mxLayout = useMxLayout() && !isTv
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,

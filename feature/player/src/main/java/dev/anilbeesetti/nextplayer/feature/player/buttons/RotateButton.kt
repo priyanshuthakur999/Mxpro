@@ -9,16 +9,18 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.core.ui.theme.StyleState
 import dev.anilbeesetti.nextplayer.feature.player.LocalControlsVisibilityState
+import dev.anilbeesetti.nextplayer.feature.player.state.rememberRotationState
 
 @Composable
 fun RotateButton(modifier: Modifier = Modifier) {
     val controlsVisibilityState = LocalControlsVisibilityState.current
+    val rotationState = rememberRotationState()
     PlayerButton(
         modifier = modifier,
         onClick = {
-            StyleState.applyVideoRotation(StyleState.videoRotation + 90)
+            // Turns the whole screen, so the status bar and the controls turn with it.
+            rotationState?.rotate()
             controlsVisibilityState?.showControls()
         },
         containerColor = PlayerButtonBlackAlpha,

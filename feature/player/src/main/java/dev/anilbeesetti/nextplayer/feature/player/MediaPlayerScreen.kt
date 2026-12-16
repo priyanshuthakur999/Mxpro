@@ -234,12 +234,7 @@ internal fun MediaPlayerContent(
             }
         }
         VideoAccentTheme(player = player) {
-            // Optionally turns with the video, so the controls follow its orientation.
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .rotateContent(if (StyleState.rotateControlsWithVideo) StyleState.videoRotation else 0),
-            ) {
+            Box(Modifier.fillMaxSize()) {
                 MediaPlayerControls(
                     player = player,
                     state = state,

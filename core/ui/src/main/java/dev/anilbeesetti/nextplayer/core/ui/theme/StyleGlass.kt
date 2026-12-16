@@ -45,11 +45,11 @@ fun supportsWindowBlur(context: Context): Boolean =
  * so controls always use this translucent look; real blur is applied to dialogs.
  */
 @Composable
-fun Modifier.glassSurface(shape: Shape, rim: Color = Color.White): Modifier {
+fun Modifier.glassSurface(shape: Shape, rim: Color = Color.White, clip: Boolean = true): Modifier {
     if (!StyleState.glassMode) return this
     val intensity = StyleState.glassIntensity
-    if (StyleState.liquidGlass) return liquidGlassSurface(shape, rim, intensity)
-    return frostedGlassSurface(shape, rim, intensity)
+    if (StyleState.liquidGlass) return liquidGlassSurface(shape, rim, intensity, clip)
+    return frostedGlassSurface(shape, rim, intensity, clip)
 }
 
 /**
@@ -58,17 +58,26 @@ fun Modifier.glassSurface(shape: Shape, rim: Color = Color.White): Modifier {
  * icons and text readable over bright video.
  */
 @Composable
-fun Modifier.playerGlassSurface(shape: Shape, rim: Color = Color.White): Modifier {
+fun Modifier.playerGlassSurface(
+    shape: Shape,
+    rim: Color = Color.White,
+    clip: Boolean = true,
+): Modifier {
     val intensity = if (StyleState.glassMode) StyleState.glassIntensity else StyleState.DEFAULT_GLASS_INTENSITY
-    val base = this.clip(shape).background(Color.Black.copy(alpha = 0.18f), shape)
+    val base = (if (clip) this.clip(shape) else this).background(Color.Black.copy(alpha = 0.18f), shape)
     return if (StyleState.liquidGlass && StyleState.glassMode) {
-        base.liquidGlassSurface(shape, rim, intensity)
+        base.liquidGlassSurface(shape, rim, intensity, clip = false)
     } else {
-        base.frostedGlassSurface(shape, rim, intensity)
+        base.frostedGlassSurface(shape, rim, intensity, clip = false)
     }
 }
 
-private fun Modifier.frostedGlassSurface(shape: Shape, rim: Color, intensity: Float): Modifier {
+private fun Modifier.frostedGlassSurface(
+    shape: Shape,
+    rim: Color,
+    intensity: Float,
+    clip: Boolean,
+): Modifier {
     val fill = Brush.verticalGradient(
         listOf(
             Color.White.copy(alpha = 0.14f + 0.22f * intensity),
@@ -78,8 +87,7 @@ private fun Modifier.frostedGlassSurface(shape: Shape, rim: Color, intensity: Fl
     val rimBrush = Brush.verticalGradient(
         listOf(rim.copy(alpha = 0.45f), rim.copy(alpha = 0.08f)),
     )
-    return this
-        .clip(shape)
+    return (if (clip) clip(shape) else this)
         .background(brush = fill, shape = shape)
         .border(width = 1.dp, brush = rimBrush, shape = shape)
 }
@@ -90,14 +98,18 @@ private fun Modifier.frostedGlassSurface(shape: Shape, rim: Color, intensity: Fl
  */
 @Composable
 fun Modifier.controlsPanelSurface(shape: Shape): Modifier = when {
-    StyleState.glassBox -> playerGlassSurface(shape = shape)
-    StyleState.glassMode -> glassSurface(shape = shape)
-    else -> clip(shape).background(color = Color.Black.copy(alpha = 0.5f), shape = shape)
+    StyleState.glassBox -> playerGlassSurface(shape = shape, clip = false)
+    StyleState.glassMode -> glassSurface(shape = shape, clip = false)
+    else -> background(color = Color.Black.copy(alpha = 0.5f), shape = shape)
 }
 
 /** Nearly clear body, a soft top sheen and light catching opposite edges. */
-private fun Modifier.liquidGlassSurface(shape: Shape, rim: Color, intensity: Float): Modifier = this
-    .clip(shape)
+private fun Modifier.liquidGlassSurface(
+    shape: Shape,
+    rim: Color,
+    intensity: Float,
+    clip: Boolean,
+): Modifier = (if (clip) clip(shape) else this)
     .background(Color.White.copy(alpha = 0.04f + 0.12f * intensity), shape)
     .background(
         Brush.verticalGradient(

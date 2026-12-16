@@ -133,7 +133,7 @@ fun ControlsTopView(
                         maxLines = 1,
                     )
                 }
-                if (overflowMenu) {
+                if (overflowMenu && !isLandscapeWindow()) {
                     OverflowMenu(
                         onPlaylistClick = onPlaylistClick,
                         onAudioClick = onAudioClick,

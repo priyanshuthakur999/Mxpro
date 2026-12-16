@@ -116,17 +116,18 @@ fun ControlsBottomView(
                 .padding(top = 16.dp),
         ) {
             val showPanel = (StyleState.controlsPanel || StyleState.glassBox) && !StyleState.minimalMode
-            // The panel is a separate layer: it clips, so it must not be a parent of the controls.
-            if (showPanel) {
-                Box(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .controlsPanelSurface(shape = RoundedCornerShape(28.dp)),
-                )
-            }
+            // The panel only paints behind the controls (it does not clip), so dragged controls stay visible.
             Column(
                 modifier = Modifier
-                    .thenIf(condition = showPanel) { padding(12.dp) }
+                    .then(
+                        if (showPanel) {
+                            Modifier
+                                .controlsPanelSurface(shape = RoundedCornerShape(28.dp))
+                                .padding(12.dp)
+                        } else {
+                            Modifier
+                        },
+                    )
                     .padding(
                         bottom =
                             16.dp.takeIf { systemBarsPadding.calculateBottomPadding() == 0.dp } ?: 0.dp,

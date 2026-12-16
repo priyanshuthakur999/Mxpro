@@ -56,6 +56,7 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.core.ui.theme.StyleState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.useMxLayout
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsBottomView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsMiddleView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsTopView
@@ -114,7 +115,7 @@ private fun LayoutEditor(preferences: PlayerPreferences, onRotate: () -> Unit, o
     val player = rememberPreviewPlayer()
     val progressState = rememberProgressStateWithTickInterval(player = player)
     val chaptersState = rememberChaptersState(player = player, progressState = progressState)
-    val mxLayout = StyleState.mxLayout
+    val mxLayout = useMxLayout()
     val portrait = LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
     val alignment = when (preferences.controlButtonsPosition) {
         ControlButtonsPosition.LEFT -> Alignment.Start

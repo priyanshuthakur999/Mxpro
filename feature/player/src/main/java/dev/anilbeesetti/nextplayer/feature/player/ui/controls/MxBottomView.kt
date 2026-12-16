@@ -60,14 +60,34 @@ fun MxQuickRow(
     val controls = MxQuickControls.filter {
         it in availablePlayerControls(isPipSupported = actions.isPipSupported, isTv = false)
     }
+    val startPadding = systemBars.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr)
+    val endPadding = systemBars.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr)
+    if (isLandscapeWindow()) {
+        // Like MX Player in landscape: plain round buttons from the left edge, the expander right after them.
+        Row(
+            modifier = modifier
+                .padding(horizontal = 16.dp)
+                .padding(start = startPadding, end = endPadding)
+                .fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            if (!collapsed) {
+                controls.forEach { control ->
+                    Box(modifier = Modifier.movable("control_${control.name}")) {
+                        PlayerControlButton(control = control, player = player, actions = actions)
+                    }
+                }
+            }
+            if (StyleState.collapsibleControls) ControlsExpanderButton()
+        }
+        return
+    }
     // Every item gets an equal share of the width, so nothing overlaps, scrolls or sits off-center.
     Row(
         modifier = modifier
             .padding(horizontal = 8.dp)
-            .padding(
-                start = systemBars.calculateLeftPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
-                end = systemBars.calculateRightPadding(androidx.compose.ui.unit.LayoutDirection.Ltr),
-            )
+            .padding(start = startPadding, end = endPadding)
             .fillMaxWidth(),
         verticalAlignment = Alignment.Top,
     ) {
@@ -91,9 +111,12 @@ fun MxQuickRow(
                 }
             }
         }
-        // At the end of the row, pointing left or right.
+        // At the end of the row, pointing left or right. Collapsed, it stays at the start, like MX Player.
         if (StyleState.collapsibleControls) {
-            Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+            Box(
+                modifier = if (collapsed) Modifier else Modifier.weight(1f),
+                contentAlignment = Alignment.TopCenter,
+            ) {
                 ControlsExpanderButton()
             }
         }
@@ -123,16 +146,17 @@ fun MxBottomView(
             .padding(bottom = 8.dp),
     ) {
         val showPanel = (StyleState.controlsPanel || StyleState.glassBox) && !StyleState.minimalMode
-        // A separate layer, so dragged controls are not clipped by the panel.
-        if (showPanel) {
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .controlsPanelSurface(shape = RoundedCornerShape(28.dp)),
-            )
-        }
+        // The panel only paints behind the controls (it does not clip), so dragged controls stay visible.
         Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier
+                .then(
+                    if (showPanel) {
+                        Modifier.controlsPanelSurface(shape = RoundedCornerShape(28.dp))
+                    } else {
+                        Modifier
+                    },
+                )
+                .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (chapterTitle != null) {

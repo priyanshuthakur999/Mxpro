@@ -696,12 +696,10 @@
     <string name="collapsible_controls_desc">Show an arrow in the player to hide or show the buttons</string>
     <string name="show_controls">Show buttons</string>
     <string name="hide_controls">Hide buttons</string>
-    <string name="rotate_controls_with_video">Rotate controls with video</string>
-    <string name="rotate_controls_with_video_desc">When you rotate the video, the player controls turn with it.</string>
     <string name="compact_transport">Compact playback buttons</string>
     <string name="compact_transport_desc">Show small previous, play and next buttons inside the seekbar panel. Touch screens only.</string>
     <string name="mx_layout">MXPlayer UI</string>
-    <string name="mx_layout_desc">Playback buttons under the seekbar and quick buttons under the title. Replaces the button placement and compact options. Touch screens only.</string>
+    <string name="mx_layout_desc">Playback buttons under the seekbar and quick buttons under the title. Replaces the button placement and compact options. Touch screens only. Landscape always uses this layout.</string>
     <string name="player_more_options">More options</string>
     <string name="player_menu_playlist">Playlist</string>
     <string name="player_menu_audio">Audio track</string>
