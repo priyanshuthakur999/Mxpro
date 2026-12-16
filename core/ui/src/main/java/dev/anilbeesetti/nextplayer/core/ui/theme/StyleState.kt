@@ -1,0 +1,172 @@
+package dev.anilbeesetti.nextplayer.core.ui.theme
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.annotation.StringRes
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.font.FontFamily
+import dev.anilbeesetti.nextplayer.core.ui.R
+
+enum class StyleFont(val label: String, val family: FontFamily?) {
+    DEFAULT("Default", null),
+    SANS("Sans", FontFamily.SansSerif),
+    SERIF("Serif", FontFamily.Serif),
+    MONO("Mono", FontFamily.Monospace),
+    CURSIVE("Cursive", FontFamily.Cursive),
+}
+
+enum class SeekbarStyle(@StringRes val labelRes: Int) {
+    DEFAULT(R.string.seekbar_style_default),
+    THIN_LINE(R.string.seekbar_thin_line),
+    THICK_BAR(R.string.seekbar_thick_bar),
+    WAVY(R.string.seekbar_wavy),
+    DOT_THUMB(R.string.seekbar_dot_thumb),
+    SEGMENTED(R.string.seekbar_segmented),
+}
+
+/**
+ * User-chosen look of the app (palette, accent, corners, font). Backed by SharedPreferences and
+ * exposed as Compose state, so [NextPlayerTheme] recomposes instantly when a value changes.
+ */
+object StyleState {
+    private const val FILE = "style_prefs"
+    private const val KEY_PALETTE = "palette"
+    private const val KEY_ACCENT = "accent_hue"
+    private const val KEY_SHAPE = "shape_scale"
+    private const val KEY_FONT_SCALE = "font_scale"
+    private const val KEY_FONT = "font"
+    private const val KEY_DYNAMIC_VIDEO = "dynamic_video_color"
+    private const val KEY_SEEKBAR = "seekbar_style"
+    private const val KEY_AMOLED = "amoled_black"
+    private const val KEY_GLASS = "glass_mode"
+    private const val KEY_GLASS_INTENSITY = "glass_intensity"
+
+    private var prefs: SharedPreferences? = null
+
+    var paletteId by mutableStateOf(StylePalettes.DEFAULT_ID)
+        private set
+
+    /** Hue in degrees (0..360) or [NO_ACCENT] when the palette's own accent is used. */
+    var accentHue by mutableFloatStateOf(NO_ACCENT)
+        private set
+
+    /** Multiplier for corner radii; 0 = square, 1 = original, 2 = very round. */
+    var shapeScale by mutableFloatStateOf(1f)
+        private set
+
+    var fontScale by mutableFloatStateOf(1f)
+        private set
+
+    var font by mutableStateOf(StyleFont.DEFAULT)
+        private set
+
+    /** Tint the player controls with the dominant color of the playing video. */
+    var dynamicVideoColor by mutableStateOf(false)
+        private set
+
+    var seekbarStyle by mutableStateOf(SeekbarStyle.DEFAULT)
+        private set
+
+    /** Pure #000000 surfaces in the dark theme. Never affects the light theme. */
+    var amoledBlack by mutableStateOf(false)
+        private set
+
+    var glassMode by mutableStateOf(false)
+        private set
+
+    /** 0..1: higher means stronger blur / more transparent glass. */
+    var glassIntensity by mutableFloatStateOf(DEFAULT_GLASS_INTENSITY)
+        private set
+
+    fun init(context: Context) {
+        if (prefs != null) return
+        val p = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        prefs = p
+        paletteId = p.getString(KEY_PALETTE, StylePalettes.DEFAULT_ID) ?: StylePalettes.DEFAULT_ID
+        accentHue = p.getFloat(KEY_ACCENT, NO_ACCENT)
+        shapeScale = p.getFloat(KEY_SHAPE, 1f)
+        fontScale = p.getFloat(KEY_FONT_SCALE, 1f)
+        font = runCatching { StyleFont.valueOf(p.getString(KEY_FONT, null) ?: "") }
+            .getOrDefault(StyleFont.DEFAULT)
+        dynamicVideoColor = p.getBoolean(KEY_DYNAMIC_VIDEO, false)
+        seekbarStyle = runCatching { SeekbarStyle.valueOf(p.getString(KEY_SEEKBAR, null) ?: "") }
+            .getOrDefault(SeekbarStyle.DEFAULT)
+        amoledBlack = p.getBoolean(KEY_AMOLED, false)
+        glassMode = p.getBoolean(KEY_GLASS, false)
+        glassIntensity = p.getFloat(KEY_GLASS_INTENSITY, DEFAULT_GLASS_INTENSITY).coerceIn(0f, 1f)
+    }
+
+    fun setPalette(id: String) {
+        paletteId = id
+        prefs?.edit()?.putString(KEY_PALETTE, id)?.apply()
+    }
+
+    @JvmName("applyAccentHue")
+    fun setAccentHue(value: Float) {
+        accentHue = value
+        prefs?.edit()?.putFloat(KEY_ACCENT, value)?.apply()
+    }
+
+    @JvmName("applyShapeScale")
+    fun setShapeScale(value: Float) {
+        shapeScale = value
+        prefs?.edit()?.putFloat(KEY_SHAPE, value)?.apply()
+    }
+
+    @JvmName("applyFontScale")
+    fun setFontScale(value: Float) {
+        fontScale = value
+        prefs?.edit()?.putFloat(KEY_FONT_SCALE, value)?.apply()
+    }
+
+    @JvmName("applyFont")
+    fun setFont(value: StyleFont) {
+        font = value
+        prefs?.edit()?.putString(KEY_FONT, value.name)?.apply()
+    }
+
+    fun applyDynamicVideoColor(value: Boolean) {
+        dynamicVideoColor = value
+        prefs?.edit()?.putBoolean(KEY_DYNAMIC_VIDEO, value)?.apply()
+    }
+
+    fun applySeekbarStyle(value: SeekbarStyle) {
+        seekbarStyle = value
+        prefs?.edit()?.putString(KEY_SEEKBAR, value.name)?.apply()
+    }
+
+    fun applyAmoledBlack(value: Boolean) {
+        amoledBlack = value
+        prefs?.edit()?.putBoolean(KEY_AMOLED, value)?.apply()
+    }
+
+    fun applyGlassMode(value: Boolean) {
+        glassMode = value
+        prefs?.edit()?.putBoolean(KEY_GLASS, value)?.apply()
+    }
+
+    fun applyGlassIntensity(value: Float) {
+        val clamped = value.coerceIn(0f, 1f)
+        glassIntensity = clamped
+        prefs?.edit()?.putFloat(KEY_GLASS_INTENSITY, clamped)?.apply()
+    }
+
+    fun reset() {
+        setPalette(StylePalettes.DEFAULT_ID)
+        setAccentHue(NO_ACCENT)
+        setShapeScale(1f)
+        setFontScale(1f)
+        setFont(StyleFont.DEFAULT)
+        applyDynamicVideoColor(false)
+        applySeekbarStyle(SeekbarStyle.DEFAULT)
+        applyAmoledBlack(false)
+        applyGlassMode(false)
+        applyGlassIntensity(DEFAULT_GLASS_INTENSITY)
+    }
+
+    const val NO_ACCENT = -1f
+    const val DEFAULT_GLASS_INTENSITY = 0.5f
+}

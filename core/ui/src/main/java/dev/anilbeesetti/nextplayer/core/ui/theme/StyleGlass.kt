@@ -1,0 +1,98 @@
+package dev.anilbeesetti.nextplayer.core.ui.theme
+
+import android.content.Context
+import android.os.Build
+import android.view.WindowManager
+import androidx.annotation.ChecksSdkIntAtLeast
+import androidx.annotation.RequiresApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogWindowProvider
+
+@ChecksSdkIntAtLeast(api = Build.VERSION_CODES.S)
+private fun isBlurApiAvailable() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+@RequiresApi(Build.VERSION_CODES.S)
+private fun crossWindowBlurEnabled(context: Context): Boolean {
+    val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as? WindowManager
+    return runCatching { windowManager?.isCrossWindowBlurEnabled == true }.getOrDefault(false)
+}
+
+/**
+ * True when the system can blur what is behind a window: Android 12+ and the device/user has not
+ * turned cross-window blur off (battery saver, low-end GPUs and developer options can disable it).
+ */
+fun supportsWindowBlur(context: Context): Boolean =
+    isBlurApiAvailable() && crossWindowBlurEnabled(context)
+
+/**
+ * Frosted-glass fill for player controls: a translucent white gradient with a light rim.
+ * Does nothing unless Glass mode is enabled. Compose has no backdrop blur over a video surface,
+ * so controls always use this translucent look; real blur is applied to dialogs.
+ */
+@Composable
+fun Modifier.glassSurface(shape: Shape): Modifier {
+    if (!StyleState.glassMode) return this
+    val intensity = StyleState.glassIntensity
+    val fill = Brush.verticalGradient(
+        listOf(
+            Color.White.copy(alpha = 0.14f + 0.22f * intensity),
+            Color.White.copy(alpha = 0.06f + 0.14f * intensity),
+        ),
+    )
+    val rim = Brush.verticalGradient(
+        listOf(Color.White.copy(alpha = 0.45f), Color.White.copy(alpha = 0.08f)),
+    )
+    return this
+        .clip(shape)
+        .background(brush = fill, shape = shape)
+        .border(width = 1.dp, brush = rim, shape = shape)
+}
+
+/** Dialog container color: translucent in Glass mode (more opaque when real blur is unavailable). */
+@Composable
+fun glassDialogContainerColor(default: Color): Color {
+    if (!StyleState.glassMode) return default
+    val blurred = supportsWindowBlur(LocalContext.current)
+    val intensity = StyleState.glassIntensity
+    val alpha = if (blurred) 0.80f - 0.40f * intensity else 0.96f - 0.16f * intensity
+    return default.copy(alpha = alpha)
+}
+
+/**
+ * Call from inside a dialog's content. On Android 12+ with cross-window blur enabled it blurs
+ * everything behind the dialog; otherwise it does nothing and [glassDialogContainerColor] keeps
+ * the dialog readable with a semi-transparent fallback.
+ */
+@Composable
+fun GlassDialogWindowEffect() {
+    val view = LocalView.current
+    val context = LocalContext.current
+    val enabled = StyleState.glassMode
+    val intensity = StyleState.glassIntensity
+    SideEffect {
+        if (!enabled || !supportsWindowBlur(context)) return@SideEffect
+        val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
+        applyBlurBehind(window, (8f + 72f * intensity).toInt())
+    }
+}
+
+@RequiresApi(Build.VERSION_CODES.S)
+private fun applyBlurBehind(window: android.view.Window, radiusPx: Int) {
+    runCatching {
+        window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+        val params = window.attributes
+        params.blurBehindRadius = radiusPx
+        window.attributes = params
+    }
+}
