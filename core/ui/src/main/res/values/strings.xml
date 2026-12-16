@@ -599,7 +599,7 @@
     <string name="glass_intensity">Glass intensity</string>
     <string name="glass_blur_unavailable">Real blur is unavailable on this device, a translucent look is used instead</string>
     <string name="credits">Credits</string>
-    <string name="credits_name" translatable="false">REPLACE_WITH_YOUR_NAME</string>
+    <string name="credits_name" translatable="false">priyanshu thakur</string>
     <string name="credits_scan_to_pay">Scan to pay with any UPI app</string>
     <string name="credits_qr_description">UPI payment QR code</string>
 </resources>
