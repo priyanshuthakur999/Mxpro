@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.core.ui.theme
 import android.os.Build
 import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
@@ -13,6 +14,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -254,8 +256,7 @@ fun NextPlayerTheme(
     content: @Composable () -> Unit,
 ) {
     val palette = StylePalettes.find(StyleState.paletteId)
-    // AMOLED reuses the existing pure-black path; it is only ever applied to the dark theme.
-    val pureBlackDark = highContrastDarkTheme || StyleState.amoledBlack
+    val pureBlackDark = highContrastDarkTheme
     val baseScheme = when {
         palette != null -> {
             val scheme = palette.scheme(darkTheme = darkTheme)
@@ -317,26 +318,42 @@ fun NextPlayerTheme(
     }
 
     val accentHue = StyleState.accentHue
-    val colorScheme = if (accentHue >= 0f) {
+    val accentScheme = if (accentHue >= 0f) {
         baseScheme.withAccentHue(hue = accentHue, dark = darkTheme)
     } else {
         baseScheme
     }
-
-    val shapeScale = StyleState.shapeScale
-    val shapes = if (shapeScale == 1f) {
-        Shapes()
+    // AMOLED is applied last so no palette, accent or dynamic color can bring grey surfaces back.
+    val amoledScheme = if (darkTheme && StyleState.amoledBlack) {
+        accentScheme.withAmoledSurfaces()
     } else {
-        Shapes(
-            extraSmall = RoundedCornerShape((4 * shapeScale).dp),
-            small = RoundedCornerShape((8 * shapeScale).dp),
-            medium = RoundedCornerShape((12 * shapeScale).dp),
-            large = RoundedCornerShape((16 * shapeScale).dp),
-            extraLarge = RoundedCornerShape((28 * shapeScale).dp),
-        )
+        accentScheme
+    }
+    val colorScheme = if (StyleState.glassMode) {
+        amoledScheme.withGlassSurfaces(intensity = StyleState.glassIntensity)
+    } else {
+        amoledScheme
     }
 
-    val typography = StyleState.font.family?.let { Typography.withFontFamily(it) } ?: Typography
+    val shapeScale = StyleState.shapeScale
+    val shapes = remember(shapeScale) {
+        if (shapeScale == 1f) {
+            Shapes()
+        } else {
+            Shapes(
+                extraSmall = RoundedCornerShape((4 * shapeScale).dp),
+                small = RoundedCornerShape((8 * shapeScale).dp),
+                medium = RoundedCornerShape((12 * shapeScale).dp),
+                large = RoundedCornerShape((16 * shapeScale).dp),
+                extraLarge = RoundedCornerShape((28 * shapeScale).dp),
+            )
+        }
+    }
+
+    val fontFamily = StyleState.font.family
+    val typography = remember(fontFamily) {
+        fontFamily?.let { Typography.withFontFamily(it) } ?: Typography
+    }
     val density = LocalDensity.current
 
     CompositionLocalProvider(
@@ -354,6 +371,18 @@ fun NextPlayerTheme(
         )
     }
 }
+
+private fun ColorScheme.withAmoledSurfaces(): ColorScheme = copy(
+    background = backgroundPureBlack,
+    surface = surfacePureBlack,
+    surfaceDim = surfaceDimPureBlack,
+    surfaceBright = surfaceBrightAmoled,
+    surfaceContainerLowest = surfaceContainerLowestPureBlack,
+    surfaceContainerLow = backgroundPureBlack,
+    surfaceContainer = backgroundPureBlack,
+    surfaceContainerHigh = surfaceContainerHighAmoled,
+    surfaceContainerHighest = surfaceContainerHighestAmoled,
+)
 
 @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.S)
 fun supportsDynamicTheming() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S

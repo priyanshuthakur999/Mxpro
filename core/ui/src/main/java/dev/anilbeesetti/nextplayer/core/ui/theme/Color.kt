@@ -229,3 +229,8 @@ val surfaceContainerHighPureBlack = Color(color = 0xFF1A1A1A)
 val surfaceContainerHighestPureBlack = Color(color = 0xFF222222)
 
 val seed = Color(color = 0xFF2B4241)
+
+// AMOLED black: every surface the app actually draws with is #000000; only raised cards get a hint of grey.
+val surfaceBrightAmoled = Color(color = 0xFF161616)
+val surfaceContainerHighAmoled = Color(color = 0xFF0D0D0D)
+val surfaceContainerHighestAmoled = Color(color = 0xFF181818)

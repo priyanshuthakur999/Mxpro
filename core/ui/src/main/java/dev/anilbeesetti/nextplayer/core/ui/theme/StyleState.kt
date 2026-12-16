@@ -7,15 +7,45 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import dev.anilbeesetti.nextplayer.core.ui.R
 
-enum class StyleFont(val label: String, val family: FontFamily?) {
-    DEFAULT("Default", null),
-    SANS("Sans", FontFamily.SansSerif),
-    SERIF("Serif", FontFamily.Serif),
-    MONO("Mono", FontFamily.Monospace),
-    CURSIVE("Cursive", FontFamily.Cursive),
+/**
+ * Fonts are bundled (res/font) instead of using the generic system families, because many OEM
+ * skins map every generic family to one custom system font, which made the choice look broken.
+ */
+enum class StyleFont(@StringRes val labelRes: Int, val family: FontFamily?) {
+    DEFAULT(R.string.font_default, null),
+    SANS(
+        R.string.font_sans,
+        FontFamily(
+            Font(R.font.style_sans_regular, FontWeight.Normal),
+            Font(R.font.style_sans_bold, FontWeight.Bold),
+        ),
+    ),
+    SERIF(
+        R.string.font_serif,
+        FontFamily(
+            Font(R.font.style_serif_regular, FontWeight.Normal),
+            Font(R.font.style_serif_bold, FontWeight.Bold),
+        ),
+    ),
+    MONO(
+        R.string.font_mono,
+        FontFamily(
+            Font(R.font.style_mono_regular, FontWeight.Normal),
+            Font(R.font.style_mono_bold, FontWeight.Bold),
+        ),
+    ),
+    CURSIVE(
+        R.string.font_casual,
+        FontFamily(
+            Font(R.font.style_casual_regular, FontWeight.Normal),
+            Font(R.font.style_casual_bold, FontWeight.Bold),
+        ),
+    ),
 }
 
 enum class SeekbarStyle(@StringRes val labelRes: Int) {
@@ -99,31 +129,27 @@ object StyleState {
         glassIntensity = p.getFloat(KEY_GLASS_INTENSITY, DEFAULT_GLASS_INTENSITY).coerceIn(0f, 1f)
     }
 
-    fun setPalette(id: String) {
+    fun applyPalette(id: String) {
         paletteId = id
         prefs?.edit()?.putString(KEY_PALETTE, id)?.apply()
     }
 
-    @JvmName("applyAccentHue")
-    fun setAccentHue(value: Float) {
+    fun applyAccentHue(value: Float) {
         accentHue = value
         prefs?.edit()?.putFloat(KEY_ACCENT, value)?.apply()
     }
 
-    @JvmName("applyShapeScale")
-    fun setShapeScale(value: Float) {
+    fun applyShapeScale(value: Float) {
         shapeScale = value
         prefs?.edit()?.putFloat(KEY_SHAPE, value)?.apply()
     }
 
-    @JvmName("applyFontScale")
-    fun setFontScale(value: Float) {
+    fun applyFontScale(value: Float) {
         fontScale = value
         prefs?.edit()?.putFloat(KEY_FONT_SCALE, value)?.apply()
     }
 
-    @JvmName("applyFont")
-    fun setFont(value: StyleFont) {
+    fun applyFont(value: StyleFont) {
         font = value
         prefs?.edit()?.putString(KEY_FONT, value.name)?.apply()
     }
@@ -155,11 +181,11 @@ object StyleState {
     }
 
     fun reset() {
-        setPalette(StylePalettes.DEFAULT_ID)
-        setAccentHue(NO_ACCENT)
-        setShapeScale(1f)
-        setFontScale(1f)
-        setFont(StyleFont.DEFAULT)
+        applyPalette(StylePalettes.DEFAULT_ID)
+        applyAccentHue(NO_ACCENT)
+        applyShapeScale(1f)
+        applyFontScale(1f)
+        applyFont(StyleFont.DEFAULT)
         applyDynamicVideoColor(false)
         applySeekbarStyle(SeekbarStyle.DEFAULT)
         applyAmoledBlack(false)

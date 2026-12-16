@@ -7,6 +7,8 @@ import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
@@ -14,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
@@ -95,4 +98,43 @@ private fun applyBlurBehind(window: android.view.Window, radiusPx: Int) {
         params.blurBehindRadius = radiusPx
         window.attributes = params
     }
+}
+
+/**
+ * Makes every surface role translucent so cards, bars, sheets and menus let [glassBackdrop] show
+ * through. Higher [intensity] means more transparent glass; alpha never drops below 0.55 so text
+ * stays readable.
+ */
+internal fun ColorScheme.withGlassSurfaces(intensity: Float): ColorScheme {
+    val alpha = 0.90f - 0.35f * intensity.coerceIn(0f, 1f)
+    return copy(
+        background = background.copy(alpha = alpha),
+        surface = surface.copy(alpha = alpha),
+        surfaceDim = surfaceDim.copy(alpha = alpha),
+        surfaceBright = surfaceBright.copy(alpha = alpha),
+        surfaceContainerLowest = surfaceContainerLowest.copy(alpha = alpha),
+        surfaceContainerLow = surfaceContainerLow.copy(alpha = alpha),
+        surfaceContainer = surfaceContainer.copy(alpha = alpha),
+        surfaceContainerHigh = surfaceContainerHigh.copy(alpha = alpha),
+        surfaceContainerHighest = surfaceContainerHighest.copy(alpha = alpha),
+    )
+}
+
+/**
+ * Soft color wash drawn behind the whole app in Glass mode. Translucent surfaces are meaningless
+ * over a flat color, so this gives the glass something to refract. No-op when Glass mode is off.
+ */
+@Composable
+fun Modifier.glassBackdrop(): Modifier {
+    if (!StyleState.glassMode) return this
+    val scheme = MaterialTheme.colorScheme
+    val base = scheme.background.copy(alpha = 1f)
+    val brush = Brush.linearGradient(
+        listOf(
+            lerp(base, scheme.primary, 0.32f),
+            lerp(base, scheme.tertiary, 0.22f),
+            base,
+        ),
+    )
+    return background(brush = brush)
 }

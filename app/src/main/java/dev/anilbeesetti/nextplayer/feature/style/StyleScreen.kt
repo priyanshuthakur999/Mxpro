@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -78,28 +79,28 @@ fun StyleScreen() {
         ) {
             PreviewCard()
 
-            ListSectionTitle(text = "Theme")
+            ListSectionTitle(text = stringResource(R.string.style_theme))
             PaletteGrid()
 
-            ListSectionTitle(text = "Accent colour")
+            ListSectionTitle(text = stringResource(R.string.style_accent))
             AccentSection()
 
-            ListSectionTitle(text = "Shape")
+            ListSectionTitle(text = stringResource(R.string.style_shape))
             LabeledSlider(
-                label = "Corner roundness",
-                valueText = "${(StyleState.shapeScale * 100).toInt()}%",
+                label = stringResource(R.string.style_corner_roundness),
+                valueText = { "${(it * 100).toInt()}%" },
                 value = StyleState.shapeScale,
                 range = 0f..2f,
-                onChange = StyleState::setShapeScale,
+                onChange = StyleState::applyShapeScale,
             )
 
-            ListSectionTitle(text = "Text")
+            ListSectionTitle(text = stringResource(R.string.style_text))
             LabeledSlider(
-                label = "Text size",
-                valueText = "${(StyleState.fontScale * 100).toInt()}%",
+                label = stringResource(R.string.style_text_size),
+                valueText = { "${(it * 100).toInt()}%" },
                 value = StyleState.fontScale,
                 range = 0.8f..1.3f,
-                onChange = StyleState::setFontScale,
+                onChange = StyleState::applyFontScale,
             )
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -108,13 +109,12 @@ fun StyleScreen() {
                 StyleFont.entries.forEach { option ->
                     FilterChip(
                         selected = StyleState.font == option,
-                        onClick = { StyleState.setFont(option) },
-                        label = { Text(text = option.label) },
+                        onClick = { StyleState.applyFont(option) },
+                        label = { Text(text = stringResource(option.labelRes)) },
                     )
                 }
             }
 
-            ListSectionTitle(text = stringResource(R.string.dynamic_video_color))
             SwitchRow(
                 title = stringResource(R.string.dynamic_video_color),
                 description = stringResource(R.string.dynamic_video_color_desc),
@@ -125,7 +125,6 @@ fun StyleScreen() {
             ListSectionTitle(text = stringResource(R.string.seekbar_style))
             SeekbarSection()
 
-            ListSectionTitle(text = stringResource(R.string.amoled_black))
             SwitchRow(
                 title = stringResource(R.string.amoled_black),
                 description = stringResource(R.string.amoled_black_desc),
@@ -133,7 +132,6 @@ fun StyleScreen() {
                 onCheckedChange = StyleState::applyAmoledBlack,
             )
 
-            ListSectionTitle(text = stringResource(R.string.glass_mode))
             GlassSection()
 
             OutlinedButton(
@@ -142,7 +140,7 @@ fun StyleScreen() {
                     .fillMaxWidth()
                     .padding(top = 24.dp),
             ) {
-                Text(text = "Reset style")
+                Text(text = stringResource(R.string.style_reset))
             }
             Spacer(
                 modifier = Modifier.height(
@@ -166,11 +164,11 @@ private fun PreviewCard() {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Live preview",
+                text = stringResource(R.string.style_live_preview),
                 style = MaterialTheme.typography.titleMedium,
             )
             Text(
-                text = "Every change applies instantly across the whole app.",
+                text = stringResource(R.string.style_live_preview_desc),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp),
@@ -179,8 +177,8 @@ private fun PreviewCard() {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.padding(top = 12.dp),
             ) {
-                Button(onClick = {}) { Text(text = "Primary") }
-                OutlinedButton(onClick = {}) { Text(text = "Outline") }
+                Button(onClick = {}) { Text(text = stringResource(R.string.style_preview_primary)) }
+                OutlinedButton(onClick = {}) { Text(text = stringResource(R.string.style_preview_outline)) }
                 Switch(checked = true, onCheckedChange = {})
             }
         }
@@ -195,11 +193,11 @@ private fun PaletteGrid() {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         PaletteSwatch(
-            name = "Default",
+            name = stringResource(R.string.font_default),
             background = MaterialTheme.colorScheme.surfaceContainerHighest,
             dot = MaterialTheme.colorScheme.primary,
             selected = StyleState.paletteId == StylePalettes.DEFAULT_ID,
-            onClick = { StyleState.setPalette(StylePalettes.DEFAULT_ID) },
+            onClick = { StyleState.applyPalette(StylePalettes.DEFAULT_ID) },
         )
         StylePalettes.all.forEach { palette: StylePalette ->
             val colors = if (darkUi) palette.dark else palette.light
@@ -208,7 +206,7 @@ private fun PaletteGrid() {
                 background = colors.background,
                 dot = colors.primary,
                 selected = StyleState.paletteId == palette.id,
-                onClick = { StyleState.setPalette(palette.id) },
+                onClick = { StyleState.applyPalette(palette.id) },
             )
         }
     }
@@ -267,24 +265,24 @@ private fun AccentSection() {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Text(
-            text = "Custom accent",
+            text = stringResource(R.string.style_custom_accent),
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f),
         )
         Switch(
             checked = enabled,
             onCheckedChange = { on ->
-                StyleState.setAccentHue(if (on) 200f else StyleState.NO_ACCENT)
+                StyleState.applyAccentHue(if (on) 200f else StyleState.NO_ACCENT)
             },
         )
     }
     if (enabled) {
         LabeledSlider(
-            label = "Hue",
-            valueText = "${StyleState.accentHue.toInt()}°",
+            label = stringResource(R.string.style_hue),
+            valueText = { "${it.toInt()}°" },
             value = StyleState.accentHue,
             range = 0f..360f,
-            onChange = StyleState::setAccentHue,
+            onChange = StyleState::applyAccentHue,
         )
     }
 }
@@ -292,11 +290,15 @@ private fun AccentSection() {
 @Composable
 private fun LabeledSlider(
     label: String,
-    valueText: String,
+    valueText: (Float) -> String,
     value: Float,
     range: ClosedFloatingPointRange<Float>,
     onChange: (Float) -> Unit,
 ) {
+    // The value is applied (and saved) only when the finger lifts. Applying it on every drag tick
+    // re-themes and re-lays-out the whole app each frame and writes preferences each time.
+    var dragValue by remember { mutableStateOf<Float?>(null) }
+    val shownValue = dragValue ?: value
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.fillMaxWidth()) {
             Text(
@@ -305,14 +307,18 @@ private fun LabeledSlider(
                 modifier = Modifier.weight(1f),
             )
             Text(
-                text = valueText,
+                text = valueText(shownValue),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Slider(
-            value = value,
-            onValueChange = onChange,
+            value = shownValue,
+            onValueChange = { dragValue = it },
+            onValueChangeFinished = {
+                dragValue?.let(onChange)
+                dragValue = null
+            },
             valueRange = range,
         )
     }
@@ -327,7 +333,9 @@ private fun SwitchRow(
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(text = title, style = MaterialTheme.typography.bodyLarge)
@@ -400,7 +408,7 @@ private fun GlassSection() {
     if (StyleState.glassMode) {
         LabeledSlider(
             label = stringResource(R.string.glass_intensity),
-            valueText = "${(StyleState.glassIntensity * 100).toInt()}%",
+            valueText = { "${(it * 100).toInt()}%" },
             value = StyleState.glassIntensity,
             range = 0f..1f,
             onChange = StyleState::applyGlassIntensity,
