@@ -1,6 +1,8 @@
 name: Unzip project
 on:
   workflow_dispatch:
+  push:
+    paths: ['*.zip']
 permissions:
   contents: write
 jobs:
@@ -8,12 +10,30 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Extract
+      - name: Extract every zip in repo root
         run: |
-          unzip -o nextplayer_full_project.zip -x ".github/*"
-          rm -f ./*.zip
+          shopt -s nullglob
+          zips=(*.zip)
+          if [ ${#zips[@]} -eq 0 ]; then
+            echo "No zip found"
+            exit 0
+          fi
+          for z in "${zips[@]}"; do
+            rm -rf /tmp/x && mkdir /tmp/x
+            unzip -q -o "$z" -d /tmp/x
+            rm -rf /tmp/x/__MACOSX
+            src=/tmp/x
+            if [ "$(ls -A /tmp/x | wc -l)" -eq 1 ] && [ -d "/tmp/x/$(ls -A /tmp/x)" ]; then
+              src="/tmp/x/$(ls -A /tmp/x)"
+            fi
+            rm -rf "$src/.github"
+            cp -a "$src"/. .
+            rm -f "$z"
+          done
+      - name: Commit
+        run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add -A
-          git commit -m "Extract project"
+          git commit -m "Apply update from zip" || exit 0
           git push
