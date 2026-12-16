@@ -651,10 +651,6 @@
     <string name="style_text">Text</string>
     <string name="style_text_size">Text size</string>
     <string name="style_reset">Reset style</string>
-    <string name="style_live_preview">Live preview</string>
-    <string name="style_live_preview_desc">Changes apply across the whole app.</string>
-    <string name="style_preview_primary">Primary</string>
-    <string name="style_preview_outline">Outline</string>
     <string name="style_custom_accent">Custom accent</string>
     <string name="style_hue">Hue</string>
     <string name="font_default">Default</string>
@@ -671,6 +667,15 @@
     <string name="controls_panel">Panel behind bottom controls</string>
     <string name="glass_box">Glass box</string>
     <string name="glass_box_desc">Adds a glass box behind the player controls. It turns into liquid glass when Liquid glass is on. Turn it off to remove the glass box.</string>
+    <string name="style_cat_appearance">Appearance</string>
+    <string name="style_cat_appearance_desc">Theme, accent colour, corners and text</string>
+    <string name="style_cat_effects_desc">Glass mode, liquid glass and ambient glow</string>
+    <string name="style_cat_home_desc">Folder cards, resume card and thumbnails</string>
+    <string name="style_cat_nav_bar_desc">Choose which buttons the bottom bar shows</string>
+    <string name="style_cat_player_look_desc">Seekbar, gesture indicators and the glass box</string>
+    <string name="style_cat_player_controls_desc">Which buttons sit on top and the expander</string>
+    <string name="style_cat_player_layout_desc">Layout, positions and playback options</string>
+    <string name="style_cat_app_icon_desc">Pick the launcher icon</string>
     <string name="style_player_playback">Playback</string>
     <string name="controls_panel_short">Bottom panel</string>
     <string name="controls_panel_desc">A rounded box around the seekbar and bottom buttons.</string>

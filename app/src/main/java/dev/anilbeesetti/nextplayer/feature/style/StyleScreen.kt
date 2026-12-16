@@ -5,6 +5,8 @@ import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import android.content.Intent
+import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -26,7 +28,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -42,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,13 +76,19 @@ import dev.anilbeesetti.nextplayer.core.ui.theme.supportsWindowBlur
 
 @Composable
 fun StyleScreen(onNavigateUp: (() -> Unit)? = null) {
+    var openCategory by rememberSaveable { mutableStateOf<StyleCategory?>(null) }
+    BackHandler(enabled = openCategory != null) { openCategory = null }
     Scaffold(
         topBar = {
             NextTopAppBar(
-                title = stringResource(R.string.style),
+                title = stringResource(openCategory?.labelRes ?: R.string.style),
                 fontWeight = FontWeight.Bold,
                 navigationIcon = {
-                    if (onNavigateUp != null) {
+                    if (openCategory != null) {
+                        IconButton(onClick = { openCategory = null }) {
+                            Icon(imageVector = NextIcons.ArrowBack, contentDescription = null)
+                        }
+                    } else if (onNavigateUp != null) {
                         IconButton(onClick = onNavigateUp) {
                             Icon(imageVector = NextIcons.ArrowBack, contentDescription = null)
                         }
@@ -97,210 +105,34 @@ fun StyleScreen(onNavigateUp: (() -> Unit)? = null) {
                 .padding(top = scaffoldPadding.calculateTopPadding())
                 .padding(horizontal = 16.dp),
         ) {
-            PreviewCard()
-
-            // 1. Look of the whole app
-            ListSectionTitle(text = stringResource(R.string.style_theme))
-            PaletteGrid()
-            SwitchRow(
-                title = stringResource(R.string.amoled_black),
-                description = stringResource(R.string.amoled_black_desc),
-                checked = StyleState.amoledBlack,
-                onCheckedChange = StyleState::applyAmoledBlack,
-            )
-
-            ListSectionTitle(text = stringResource(R.string.style_accent))
-            AccentSection()
-
-            ListSectionTitle(text = stringResource(R.string.style_shape))
-            LabeledSlider(
-                label = stringResource(R.string.style_corner_roundness),
-                valueText = { "${(it * 100).toInt()}%" },
-                value = StyleState.shapeScale,
-                range = 0f..2f,
-                onChange = StyleState::applyShapeScale,
-            )
-
-            ListSectionTitle(text = stringResource(R.string.style_text))
-            LabeledSlider(
-                label = stringResource(R.string.style_text_size),
-                valueText = { "${(it * 100).toInt()}%" },
-                value = StyleState.fontScale,
-                range = 0.8f..1.3f,
-                onChange = StyleState::applyFontScale,
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(top = 4.dp),
-            ) {
-                StyleFont.entries.forEach { option ->
-                    FilterChip(
-                        selected = StyleState.font == option,
-                        onClick = { StyleState.applyFont(option) },
-                        label = { Text(text = stringResource(option.labelRes)) },
-                    )
+            val category = openCategory
+            if (category == null) {
+                StyleCategory.entries.forEach { entry ->
+                    CategoryRow(category = entry, onClick = { openCategory = entry })
                 }
-            }
-
-            // 2. Glass and effects (the player's buttons and box follow these)
-            ListSectionTitle(text = stringResource(R.string.style_effects))
-            GlassSection()
-            SwitchRow(
-                title = stringResource(R.string.liquid_glass),
-                description = stringResource(R.string.liquid_glass_desc),
-                checked = StyleState.liquidGlass && StyleState.glassMode,
-                onCheckedChange = StyleState::applyLiquidGlass,
-            )
-            SwitchRow(
-                title = stringResource(R.string.ambient_glow),
-                description = stringResource(R.string.ambient_glow_desc),
-                checked = StyleState.ambientGlow,
-                onCheckedChange = StyleState::applyAmbientGlow,
-            )
-
-            // 3. Home screen and navigation bar
-            ListSectionTitle(text = stringResource(R.string.style_home))
-            Text(
-                text = stringResource(R.string.folder_card_style),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(top = 4.dp),
-            ) {
-                FolderCardStyle.entries.forEach { option ->
-                    FilterChip(
-                        selected = StyleState.folderCardStyle == option,
-                        onClick = { StyleState.applyFolderCardStyle(option) },
-                        label = { Text(text = stringResource(option.labelRes)) },
-                    )
+                val context = LocalContext.current
+                OutlinedButton(
+                    onClick = {
+                        StyleState.reset()
+                        AppIconManager.apply(context, AppIcon.DEFAULT)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 24.dp),
+                ) {
+                    Text(text = stringResource(R.string.style_reset))
                 }
-            }
-            SwitchRow(
-                title = stringResource(R.string.resume_card),
-                description = stringResource(R.string.resume_card_desc),
-                checked = StyleState.resumeCard,
-                onCheckedChange = StyleState::applyResumeCard,
-            )
-            ThumbnailCornersSection()
-
-            ListSectionTitle(text = stringResource(R.string.style_nav_bar))
-            NavBarSection()
-
-            // 4. Player look: seekbar, gesture indicators, the glass box behind the controls
-            ListSectionTitle(text = stringResource(R.string.style_player_look))
-            Text(
-                text = stringResource(R.string.seekbar_style),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            SeekbarSection()
-            Text(
-                text = stringResource(R.string.gesture_indicator_style),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(top = 4.dp),
-            ) {
-                GestureIndicatorStyle.entries.forEach { option ->
-                    FilterChip(
-                        selected = StyleState.gestureIndicatorStyle == option,
-                        onClick = { StyleState.applyGestureIndicatorStyle(option) },
-                        label = { Text(text = stringResource(option.labelRes)) },
-                    )
+            } else {
+                when (category) {
+                    StyleCategory.APPEARANCE -> AppearancePage()
+                    StyleCategory.EFFECTS -> EffectsPage()
+                    StyleCategory.HOME -> HomePage()
+                    StyleCategory.NAV_BAR -> NavBarPage()
+                    StyleCategory.PLAYER_LOOK -> PlayerLookPage()
+                    StyleCategory.PLAYER_CONTROLS -> PlayerControlsPage()
+                    StyleCategory.PLAYER_LAYOUT -> PlayerLayoutPage()
+                    StyleCategory.APP_ICON -> AppIconPage()
                 }
-            }
-            SwitchRow(
-                title = stringResource(R.string.dynamic_video_color),
-                description = stringResource(R.string.dynamic_video_color_desc),
-                checked = StyleState.dynamicVideoColor,
-                onCheckedChange = StyleState::applyDynamicVideoColor,
-            )
-            SwitchRow(
-                title = stringResource(R.string.controls_panel),
-                description = stringResource(R.string.controls_panel_desc),
-                checked = StyleState.controlsPanel,
-                onCheckedChange = StyleState::applyControlsPanel,
-            )
-            SwitchRow(
-                title = stringResource(R.string.glass_box),
-                description = stringResource(R.string.glass_box_desc),
-                checked = StyleState.glassBox,
-                onCheckedChange = StyleState::applyGlassBox,
-            )
-            SwitchRow(
-                title = stringResource(R.string.minimal_mode),
-                description = stringResource(R.string.minimal_mode_desc),
-                checked = StyleState.minimalMode,
-                onCheckedChange = StyleState::applyMinimalMode,
-            )
-
-            // 5. Which buttons the player shows and where
-            ListSectionTitle(text = stringResource(R.string.style_player_controls))
-            PlayerControlsSection()
-            SwitchRow(
-                title = stringResource(R.string.collapsible_controls),
-                description = stringResource(R.string.collapsible_controls_desc),
-                checked = StyleState.collapsibleControls,
-                onCheckedChange = StyleState::applyCollapsibleControls,
-            )
-
-            // 6. Layout and positions
-            ListSectionTitle(text = stringResource(R.string.style_player_layout))
-            SwitchRow(
-                title = stringResource(R.string.mx_layout),
-                description = stringResource(R.string.mx_layout_desc),
-                checked = StyleState.mxLayout,
-                onCheckedChange = StyleState::applyMxLayout,
-            )
-            SwitchRow(
-                title = stringResource(R.string.compact_transport),
-                description = stringResource(R.string.compact_transport_desc),
-                checked = StyleState.compactTransport,
-                onCheckedChange = StyleState::applyCompactTransport,
-            )
-            SwitchRow(
-                title = stringResource(R.string.rotate_controls_with_video),
-                description = stringResource(R.string.rotate_controls_with_video_desc),
-                checked = StyleState.rotateControlsWithVideo,
-                onCheckedChange = StyleState::applyRotateControlsWithVideo,
-            )
-
-            ListSectionTitle(text = stringResource(R.string.style_player_arrange))
-            val context = LocalContext.current
-            TextButton(onClick = { context.startActivity(Intent(context, LayoutEditorActivity::class.java)) }) {
-                Text(text = stringResource(R.string.move_controls))
-            }
-            if (StyleState.controlOffsets.isNotEmpty()) {
-                TextButton(onClick = { StyleState.applyControlOffsets(emptyMap()) }) {
-                    Text(text = stringResource(R.string.reset_positions))
-                }
-            }
-
-            // 7. Playback
-            ListSectionTitle(text = stringResource(R.string.style_player_playback))
-            SwitchRow(
-                title = stringResource(R.string.match_frame_rate),
-                description = stringResource(R.string.match_frame_rate_desc),
-                checked = StyleState.matchFrameRate,
-                onCheckedChange = StyleState::applyMatchFrameRate,
-            )
-
-            // 8. App icon and reset
-            ListSectionTitle(text = stringResource(R.string.style_app_icon))
-            AppIconSection()
-
-            OutlinedButton(
-                onClick = {
-                    StyleState.reset()
-                    AppIconManager.apply(context, AppIcon.DEFAULT)
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 24.dp),
-            ) {
-                Text(text = stringResource(R.string.style_reset))
             }
             Spacer(
                 modifier = Modifier.height(
@@ -312,9 +144,22 @@ fun StyleScreen(onNavigateUp: (() -> Unit)? = null) {
     }
 }
 
+/** The folders of the Style screen; each one opens its own page. */
+private enum class StyleCategory(@StringRes val labelRes: Int, @StringRes val descRes: Int) {
+    APPEARANCE(R.string.style_cat_appearance, R.string.style_cat_appearance_desc),
+    EFFECTS(R.string.style_effects, R.string.style_cat_effects_desc),
+    HOME(R.string.style_home, R.string.style_cat_home_desc),
+    NAV_BAR(R.string.style_nav_bar, R.string.style_cat_nav_bar_desc),
+    PLAYER_LOOK(R.string.style_player_look, R.string.style_cat_player_look_desc),
+    PLAYER_CONTROLS(R.string.style_player_controls, R.string.style_cat_player_controls_desc),
+    PLAYER_LAYOUT(R.string.style_player_layout, R.string.style_cat_player_layout_desc),
+    APP_ICON(R.string.style_app_icon, R.string.style_cat_app_icon_desc),
+}
+
 @Composable
-private fun PreviewCard() {
+private fun CategoryRow(category: StyleCategory, onClick: () -> Unit) {
     Card(
+        onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 8.dp),
@@ -322,27 +167,229 @@ private fun PreviewCard() {
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = stringResource(R.string.style_live_preview),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                text = stringResource(R.string.style_live_preview_desc),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(top = 12.dp),
-            ) {
-                Button(onClick = {}) { Text(text = stringResource(R.string.style_preview_primary)) }
-                OutlinedButton(onClick = {}) { Text(text = stringResource(R.string.style_preview_outline)) }
-                Switch(checked = true, onCheckedChange = {})
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(category.labelRes),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = stringResource(category.descRes),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
+            Icon(
+                imageVector = NextIcons.ArrowForward,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
+}
+
+@Composable
+private fun AppearancePage() {
+    ListSectionTitle(text = stringResource(R.string.style_theme))
+    PaletteGrid()
+    SwitchRow(
+        title = stringResource(R.string.amoled_black),
+        description = stringResource(R.string.amoled_black_desc),
+        checked = StyleState.amoledBlack,
+        onCheckedChange = StyleState::applyAmoledBlack,
+    )
+
+    ListSectionTitle(text = stringResource(R.string.style_accent))
+    AccentSection()
+
+    ListSectionTitle(text = stringResource(R.string.style_shape))
+    LabeledSlider(
+        label = stringResource(R.string.style_corner_roundness),
+        valueText = { "${(it * 100).toInt()}%" },
+        value = StyleState.shapeScale,
+        range = 0f..2f,
+        onChange = StyleState::applyShapeScale,
+    )
+
+    ListSectionTitle(text = stringResource(R.string.style_text))
+    LabeledSlider(
+        label = stringResource(R.string.style_text_size),
+        valueText = { "${(it * 100).toInt()}%" },
+        value = StyleState.fontScale,
+        range = 0.8f..1.3f,
+        onChange = StyleState::applyFontScale,
+    )
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(top = 4.dp),
+    ) {
+        StyleFont.entries.forEach { option ->
+            FilterChip(
+                selected = StyleState.font == option,
+                onClick = { StyleState.applyFont(option) },
+                label = { Text(text = stringResource(option.labelRes)) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun EffectsPage() {
+    GlassSection()
+    SwitchRow(
+        title = stringResource(R.string.liquid_glass),
+        description = stringResource(R.string.liquid_glass_desc),
+        checked = StyleState.liquidGlass && StyleState.glassMode,
+        onCheckedChange = StyleState::applyLiquidGlass,
+    )
+    SwitchRow(
+        title = stringResource(R.string.ambient_glow),
+        description = stringResource(R.string.ambient_glow_desc),
+        checked = StyleState.ambientGlow,
+        onCheckedChange = StyleState::applyAmbientGlow,
+    )
+}
+
+@Composable
+private fun HomePage() {
+    Text(
+        text = stringResource(R.string.folder_card_style),
+        style = MaterialTheme.typography.bodyLarge,
+    )
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(top = 4.dp),
+    ) {
+        FolderCardStyle.entries.forEach { option ->
+            FilterChip(
+                selected = StyleState.folderCardStyle == option,
+                onClick = { StyleState.applyFolderCardStyle(option) },
+                label = { Text(text = stringResource(option.labelRes)) },
+            )
+        }
+    }
+    SwitchRow(
+        title = stringResource(R.string.resume_card),
+        description = stringResource(R.string.resume_card_desc),
+        checked = StyleState.resumeCard,
+        onCheckedChange = StyleState::applyResumeCard,
+    )
+    ThumbnailCornersSection()
+}
+
+@Composable
+private fun NavBarPage() {
+    NavBarSection()
+}
+
+@Composable
+private fun PlayerLookPage() {
+    Text(
+        text = stringResource(R.string.seekbar_style),
+        style = MaterialTheme.typography.bodyLarge,
+    )
+    SeekbarSection()
+    Text(
+        text = stringResource(R.string.gesture_indicator_style),
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.padding(top = 8.dp),
+    )
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(top = 4.dp),
+    ) {
+        GestureIndicatorStyle.entries.forEach { option ->
+            FilterChip(
+                selected = StyleState.gestureIndicatorStyle == option,
+                onClick = { StyleState.applyGestureIndicatorStyle(option) },
+                label = { Text(text = stringResource(option.labelRes)) },
+            )
+        }
+    }
+    SwitchRow(
+        title = stringResource(R.string.dynamic_video_color),
+        description = stringResource(R.string.dynamic_video_color_desc),
+        checked = StyleState.dynamicVideoColor,
+        onCheckedChange = StyleState::applyDynamicVideoColor,
+    )
+    SwitchRow(
+        title = stringResource(R.string.controls_panel),
+        description = stringResource(R.string.controls_panel_desc),
+        checked = StyleState.controlsPanel,
+        onCheckedChange = StyleState::applyControlsPanel,
+    )
+    SwitchRow(
+        title = stringResource(R.string.glass_box),
+        description = stringResource(R.string.glass_box_desc),
+        checked = StyleState.glassBox,
+        onCheckedChange = StyleState::applyGlassBox,
+    )
+    SwitchRow(
+        title = stringResource(R.string.minimal_mode),
+        description = stringResource(R.string.minimal_mode_desc),
+        checked = StyleState.minimalMode,
+        onCheckedChange = StyleState::applyMinimalMode,
+    )
+}
+
+@Composable
+private fun PlayerControlsPage() {
+    PlayerControlsSection()
+    SwitchRow(
+        title = stringResource(R.string.collapsible_controls),
+        description = stringResource(R.string.collapsible_controls_desc),
+        checked = StyleState.collapsibleControls,
+        onCheckedChange = StyleState::applyCollapsibleControls,
+    )
+}
+
+@Composable
+private fun PlayerLayoutPage() {
+    val context = LocalContext.current
+    SwitchRow(
+        title = stringResource(R.string.mx_layout),
+        description = stringResource(R.string.mx_layout_desc),
+        checked = StyleState.mxLayout,
+        onCheckedChange = StyleState::applyMxLayout,
+    )
+    SwitchRow(
+        title = stringResource(R.string.compact_transport),
+        description = stringResource(R.string.compact_transport_desc),
+        checked = StyleState.compactTransport,
+        onCheckedChange = StyleState::applyCompactTransport,
+    )
+    SwitchRow(
+        title = stringResource(R.string.rotate_controls_with_video),
+        description = stringResource(R.string.rotate_controls_with_video_desc),
+        checked = StyleState.rotateControlsWithVideo,
+        onCheckedChange = StyleState::applyRotateControlsWithVideo,
+    )
+
+    ListSectionTitle(text = stringResource(R.string.style_player_arrange))
+    TextButton(onClick = { context.startActivity(Intent(context, LayoutEditorActivity::class.java)) }) {
+        Text(text = stringResource(R.string.move_controls))
+    }
+    if (StyleState.controlOffsets.isNotEmpty()) {
+        TextButton(onClick = { StyleState.applyControlOffsets(emptyMap()) }) {
+            Text(text = stringResource(R.string.reset_positions))
+        }
+    }
+
+    ListSectionTitle(text = stringResource(R.string.style_player_playback))
+    SwitchRow(
+        title = stringResource(R.string.match_frame_rate),
+        description = stringResource(R.string.match_frame_rate_desc),
+        checked = StyleState.matchFrameRate,
+        onCheckedChange = StyleState::applyMatchFrameRate,
+    )
+}
+
+@Composable
+private fun AppIconPage() {
+    AppIconSection()
 }
 
 @Composable

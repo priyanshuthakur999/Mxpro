@@ -7,10 +7,8 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -19,7 +17,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -277,26 +274,8 @@ fun TopLevelNavState.isNavigationBetweenTopLevelDestinations(
         contains(targetState.entries.lastOrNull()?.contentKey)
 }
 
-// Opening a folder behaves like MX Player: the new screen fades in over the old one with a tiny
-// drift, no dimming and no big slide. The old screen stays opaque underneath, so nothing dips or
-// shows through while the new list is still loading its first frame.
-private const val ENTER_DURATION_MILLIS = 200
-private const val ENTER_DELAY_MILLIS = 30
-private const val DRIFT_DIVISOR = 14
+// Only switching between the bottom bar tabs fades; every other screen opens and closes instantly.
 private const val TAB_FADE_MILLIS = 120
-private val EnterEasing = CubicBezierEasing(
-    0.2f,
-    0f,
-    0f,
-    1f,
-)
-
-// Quick Back can select the pop spec while the animated scenes still describe the push.
-// Keep the direction tied to those scenes so the transition can reverse smoothly.
-private fun Scene<NavKey>.isPoppingTo(targetState: Scene<NavKey>): Boolean = previousEntries.any {
-    it.contentKey == targetState.entries.lastOrNull()?.contentKey
-}
-
 internal fun TopLevelNavState.navigationTransition(
     initialState: Scene<NavKey>,
     targetState: Scene<NavKey>,
@@ -321,26 +300,8 @@ internal fun TopLevelNavState.navigationTransition(
             )
     }
 
-    // Going back is instant: no predictive gesture animation and no pop animation.
-    if (isPredictive || initialState.isPoppingTo(targetState)) {
-        return EnterTransition.None togetherWith ExitTransition.None
-    }
-
-    return (
-        // A short delay lets the new screen's first content land before it becomes visible.
-        fadeIn(
-            animationSpec = tween(
-                durationMillis = ENTER_DURATION_MILLIS,
-                delayMillis = ENTER_DELAY_MILLIS,
-                easing = LinearOutSlowInEasing,
-            ),
-        ) + slideInHorizontally(
-            animationSpec = tween<IntOffset>(
-                durationMillis = ENTER_DURATION_MILLIS,
-                easing = EnterEasing,
-            ),
-        ) { it / DRIFT_DIVISOR }
-        ) togetherWith ExitTransition.None
+    // Opening a screen and going back are both instant: no slide, no fade, no predictive animation.
+    return EnterTransition.None togetherWith ExitTransition.None
 }
 
 @Composable
