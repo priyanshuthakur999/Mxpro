@@ -115,7 +115,7 @@ fun ControlsBottomView(
                 .padding(horizontal = 16.dp)
                 .padding(top = 16.dp),
         ) {
-            val showPanel = StyleState.controlsPanel && !StyleState.minimalMode
+            val showPanel = (StyleState.controlsPanel || StyleState.glassBox) && !StyleState.minimalMode
             // The panel is a separate layer: it clips, so it must not be a parent of the controls.
             if (showPanel) {
                 Box(

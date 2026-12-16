@@ -137,6 +137,7 @@ object StyleState {
     private const val KEY_GESTURE_INDICATOR = "gesture_indicator_style"
     private const val KEY_HIDDEN_NAV_TABS = "hidden_nav_tabs"
     private const val KEY_LOCKED_ORIENTATION = "locked_orientation"
+    private const val KEY_GLASS_BOX = "glass_box"
 
     private var prefs: SharedPreferences? = null
 
@@ -234,7 +235,8 @@ object StyleState {
     var liquidGlass by mutableStateOf(false)
         private set
 
-    var controlStyle by mutableStateOf(ControlStyle.DEFAULT)
+    /** Shows a glass box behind the bottom controls, liquid when [liquidGlass] is on. Off by default. */
+    var glassBox by mutableStateOf(false)
         private set
 
     /** Video thumbnail corner radius in dp; negative keeps the theme's shape. */
@@ -294,8 +296,7 @@ object StyleState {
         minimalMode = p.getBoolean(KEY_MINIMAL_MODE, false)
         controlsPanel = p.getBoolean(KEY_CONTROLS_PANEL, true)
         liquidGlass = p.getBoolean("liquid_glass", false)
-        controlStyle = ControlStyle.entries.firstOrNull { it.name == p.getString("control_style", null) }
-            ?: ControlStyle.DEFAULT
+        glassBox = p.getBoolean(KEY_GLASS_BOX, false)
         thumbnailCorner = p.getFloat("thumbnail_corner", -1f)
         ambientGlow = p.getBoolean(KEY_AMBIENT_GLOW, false)
         folderCardStyle = FolderCardStyle.entries
@@ -472,9 +473,9 @@ object StyleState {
         prefs?.edit()?.putBoolean("liquid_glass", value)?.apply()
     }
 
-    fun applyControlStyle(value: ControlStyle) {
-        controlStyle = value
-        prefs?.edit()?.putString("control_style", value.name)?.apply()
+    fun applyGlassBox(value: Boolean) {
+        glassBox = value
+        prefs?.edit()?.putBoolean(KEY_GLASS_BOX, value)?.apply()
     }
 
     fun applyThumbnailCorner(value: Float) {
@@ -530,7 +531,7 @@ object StyleState {
         applyFolderCardStyle(FolderCardStyle.DEFAULT)
         applyResumeCard(true)
         applyLiquidGlass(false)
-        applyControlStyle(ControlStyle.DEFAULT)
+        applyGlassBox(false)
         applyThumbnailCorner(-1f)
         applyPalette(StylePalettes.DEFAULT_ID)
         applyAccentHue(NO_ACCENT)
@@ -561,8 +562,6 @@ object StyleState {
     const val DEFAULT_GLASS_INTENSITY = 0.5f
     const val DEFAULT_APP_ICON = "default"
 }
-
-enum class ControlStyle { DEFAULT, SOLID, OUTLINE }
 
 /** One pixel-step move request for the control with [key]. */
 data class ControlNudge(val id: Long, val key: String, val dx: Float, val dy: Float)

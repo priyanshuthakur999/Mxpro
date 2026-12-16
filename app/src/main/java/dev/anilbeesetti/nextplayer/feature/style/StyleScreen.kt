@@ -33,9 +33,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -63,7 +60,6 @@ import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.StyledSeekSlider
-import dev.anilbeesetti.nextplayer.core.ui.theme.ControlStyle
 import dev.anilbeesetti.nextplayer.core.ui.theme.FolderCardStyle
 import dev.anilbeesetti.nextplayer.core.ui.theme.GestureIndicatorStyle
 import dev.anilbeesetti.nextplayer.core.ui.theme.NavTab
@@ -103,8 +99,15 @@ fun StyleScreen(onNavigateUp: (() -> Unit)? = null) {
         ) {
             PreviewCard()
 
+            // 1. Look of the whole app
             ListSectionTitle(text = stringResource(R.string.style_theme))
             PaletteGrid()
+            SwitchRow(
+                title = stringResource(R.string.amoled_black),
+                description = stringResource(R.string.amoled_black_desc),
+                checked = StyleState.amoledBlack,
+                onCheckedChange = StyleState::applyAmoledBlack,
+            )
 
             ListSectionTitle(text = stringResource(R.string.style_accent))
             AccentSection()
@@ -139,20 +142,7 @@ fun StyleScreen(onNavigateUp: (() -> Unit)? = null) {
                 }
             }
 
-            SwitchRow(
-                title = stringResource(R.string.amoled_black),
-                description = stringResource(R.string.amoled_black_desc),
-                checked = StyleState.amoledBlack,
-                onCheckedChange = StyleState::applyAmoledBlack,
-            )
-
-            SwitchRow(
-                title = stringResource(R.string.dynamic_video_color),
-                description = stringResource(R.string.dynamic_video_color_desc),
-                checked = StyleState.dynamicVideoColor,
-                onCheckedChange = StyleState::applyDynamicVideoColor,
-            )
-
+            // 2. Glass and effects (the player's buttons and box follow these)
             ListSectionTitle(text = stringResource(R.string.style_effects))
             GlassSection()
             SwitchRow(
@@ -168,6 +158,7 @@ fun StyleScreen(onNavigateUp: (() -> Unit)? = null) {
                 onCheckedChange = StyleState::applyAmbientGlow,
             )
 
+            // 3. Home screen and navigation bar
             ListSectionTitle(text = stringResource(R.string.style_home))
             Text(
                 text = stringResource(R.string.folder_card_style),
@@ -192,20 +183,21 @@ fun StyleScreen(onNavigateUp: (() -> Unit)? = null) {
                 onCheckedChange = StyleState::applyResumeCard,
             )
             ThumbnailCornersSection()
+
             ListSectionTitle(text = stringResource(R.string.style_nav_bar))
             NavBarSection()
 
+            // 4. Player look: seekbar, gesture indicators, the glass box behind the controls
             ListSectionTitle(text = stringResource(R.string.style_player_look))
             Text(
                 text = stringResource(R.string.seekbar_style),
                 style = MaterialTheme.typography.bodyLarge,
             )
             SeekbarSection()
-
-            ControlButtonStyleSection()
             Text(
                 text = stringResource(R.string.gesture_indicator_style),
                 style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(top = 8.dp),
             )
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -219,23 +211,11 @@ fun StyleScreen(onNavigateUp: (() -> Unit)? = null) {
                     )
                 }
             }
-
             SwitchRow(
-                title = stringResource(R.string.match_frame_rate),
-                description = stringResource(R.string.match_frame_rate_desc),
-                checked = StyleState.matchFrameRate,
-                onCheckedChange = StyleState::applyMatchFrameRate,
-            )
-
-            ListSectionTitle(text = stringResource(R.string.style_player_controls))
-            PlayerControlsSection()
-
-            ListSectionTitle(text = stringResource(R.string.style_player_layout))
-            SwitchRow(
-                title = stringResource(R.string.mx_layout),
-                description = stringResource(R.string.mx_layout_desc),
-                checked = StyleState.mxLayout,
-                onCheckedChange = StyleState::applyMxLayout,
+                title = stringResource(R.string.dynamic_video_color),
+                description = stringResource(R.string.dynamic_video_color_desc),
+                checked = StyleState.dynamicVideoColor,
+                onCheckedChange = StyleState::applyDynamicVideoColor,
             )
             SwitchRow(
                 title = stringResource(R.string.controls_panel),
@@ -244,10 +224,35 @@ fun StyleScreen(onNavigateUp: (() -> Unit)? = null) {
                 onCheckedChange = StyleState::applyControlsPanel,
             )
             SwitchRow(
+                title = stringResource(R.string.glass_box),
+                description = stringResource(R.string.glass_box_desc),
+                checked = StyleState.glassBox,
+                onCheckedChange = StyleState::applyGlassBox,
+            )
+            SwitchRow(
                 title = stringResource(R.string.minimal_mode),
                 description = stringResource(R.string.minimal_mode_desc),
                 checked = StyleState.minimalMode,
                 onCheckedChange = StyleState::applyMinimalMode,
+            )
+
+            // 5. Which buttons the player shows and where
+            ListSectionTitle(text = stringResource(R.string.style_player_controls))
+            PlayerControlsSection()
+            SwitchRow(
+                title = stringResource(R.string.collapsible_controls),
+                description = stringResource(R.string.collapsible_controls_desc),
+                checked = StyleState.collapsibleControls,
+                onCheckedChange = StyleState::applyCollapsibleControls,
+            )
+
+            // 6. Layout and positions
+            ListSectionTitle(text = stringResource(R.string.style_player_layout))
+            SwitchRow(
+                title = stringResource(R.string.mx_layout),
+                description = stringResource(R.string.mx_layout_desc),
+                checked = StyleState.mxLayout,
+                onCheckedChange = StyleState::applyMxLayout,
             )
             SwitchRow(
                 title = stringResource(R.string.compact_transport),
@@ -256,10 +261,10 @@ fun StyleScreen(onNavigateUp: (() -> Unit)? = null) {
                 onCheckedChange = StyleState::applyCompactTransport,
             )
             SwitchRow(
-                title = stringResource(R.string.collapsible_controls),
-                description = stringResource(R.string.collapsible_controls_desc),
-                checked = StyleState.collapsibleControls,
-                onCheckedChange = StyleState::applyCollapsibleControls,
+                title = stringResource(R.string.rotate_controls_with_video),
+                description = stringResource(R.string.rotate_controls_with_video_desc),
+                checked = StyleState.rotateControlsWithVideo,
+                onCheckedChange = StyleState::applyRotateControlsWithVideo,
             )
 
             ListSectionTitle(text = stringResource(R.string.style_player_arrange))
@@ -272,13 +277,17 @@ fun StyleScreen(onNavigateUp: (() -> Unit)? = null) {
                     Text(text = stringResource(R.string.reset_positions))
                 }
             }
+
+            // 7. Playback
+            ListSectionTitle(text = stringResource(R.string.style_player_playback))
             SwitchRow(
-                title = stringResource(R.string.rotate_controls_with_video),
-                description = stringResource(R.string.rotate_controls_with_video_desc),
-                checked = StyleState.rotateControlsWithVideo,
-                onCheckedChange = StyleState::applyRotateControlsWithVideo,
+                title = stringResource(R.string.match_frame_rate),
+                description = stringResource(R.string.match_frame_rate_desc),
+                checked = StyleState.matchFrameRate,
+                onCheckedChange = StyleState::applyMatchFrameRate,
             )
 
+            // 8. App icon and reset
             ListSectionTitle(text = stringResource(R.string.style_app_icon))
             AppIconSection()
 
@@ -716,30 +725,6 @@ private fun AppIconOption(icon: AppIcon, selected: Boolean, onClick: () -> Unit)
             maxLines = 1,
             modifier = Modifier.padding(top = 4.dp),
         )
-    }
-}
-
-@Composable
-private fun ControlButtonStyleSection() {
-    ListSectionTitle(text = stringResource(R.string.control_button_style))
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-        ControlStyle.entries.forEachIndexed { index, style ->
-            SegmentedButton(
-                selected = StyleState.controlStyle == style,
-                onClick = { StyleState.applyControlStyle(style) },
-                shape = SegmentedButtonDefaults.itemShape(index, ControlStyle.entries.size),
-            ) {
-                Text(
-                    text = stringResource(
-                        when (style) {
-                            ControlStyle.DEFAULT -> R.string.control_style_default
-                            ControlStyle.SOLID -> R.string.control_style_solid
-                            ControlStyle.OUTLINE -> R.string.control_style_outline
-                        },
-                    ),
-                )
-            }
-        }
     }
 }
 

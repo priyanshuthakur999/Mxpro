@@ -122,7 +122,7 @@ fun MxBottomView(
             .padding(horizontal = 12.dp)
             .padding(bottom = 8.dp),
     ) {
-        val showPanel = StyleState.controlsPanel && !StyleState.minimalMode
+        val showPanel = (StyleState.controlsPanel || StyleState.glassBox) && !StyleState.minimalMode
         // A separate layer, so dragged controls are not clipped by the panel.
         if (showPanel) {
             Box(

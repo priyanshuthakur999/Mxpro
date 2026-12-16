@@ -669,8 +669,11 @@
     <string name="credits_scan_to_pay">Scan to pay with any UPI app</string>
     <string name="credits_qr_description">UPI payment QR code</string>
     <string name="controls_panel">Panel behind bottom controls</string>
+    <string name="glass_box">Glass box</string>
+    <string name="glass_box_desc">Adds a glass box behind the player controls. It turns into liquid glass when Liquid glass is on. Turn it off to remove the glass box.</string>
+    <string name="style_player_playback">Playback</string>
     <string name="controls_panel_short">Bottom panel</string>
-    <string name="controls_panel_desc">A rounded box around the seekbar and bottom buttons. It turns to glass when Glass mode is on.</string>
+    <string name="controls_panel_desc">A rounded box around the seekbar and bottom buttons.</string>
     <string name="minimal_mode">Minimal mode</string>
     <string name="minimal_mode_desc">Removes the panel behind the bottom player controls.</string>
     <string name="app_icon_neon">Neon</string>
@@ -680,10 +683,6 @@
     <string name="app_icon_prism">Prism</string>
     <string name="liquid_glass">Liquid glass</string>
     <string name="liquid_glass_desc">Clearer glass with glossy edges. Turns Glass mode on.</string>
-    <string name="control_button_style">Player button style</string>
-    <string name="control_style_default">Default</string>
-    <string name="control_style_solid">Solid</string>
-    <string name="control_style_outline">Outline</string>
     <string name="thumbnail_corners">Thumbnail corners</string>
     <string name="move_controls">Move player controls</string>
     <string name="move_controls_desc">Drag controls on a separate screen. Portrait and landscape are saved separately.</string>

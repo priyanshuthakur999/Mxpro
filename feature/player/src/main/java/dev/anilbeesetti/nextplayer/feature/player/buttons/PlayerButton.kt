@@ -1,7 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.player.buttons
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -29,12 +28,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.dp
-import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
-import dev.anilbeesetti.nextplayer.core.ui.theme.ControlStyle
 import dev.anilbeesetti.nextplayer.core.ui.theme.StyleState
 import dev.anilbeesetti.nextplayer.core.ui.theme.glassSurface
+import dev.anilbeesetti.nextplayer.core.ui.theme.playerGlassSurface
 import dev.anilbeesetti.nextplayer.feature.player.LocalUseMaterialYouControls
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
@@ -82,6 +80,8 @@ fun PlayerButton(
         }
     }
 
+    // Buttons are always glass (liquid or normal, following the theme) unless Material You is on.
+    val glassLook = !LocalUseMaterialYouControls.current
     val colors = if (LocalUseMaterialYouControls.current) {
         IconButtonDefaults.filledTonalIconButtonColors()
     } else {
@@ -116,17 +116,17 @@ fun PlayerButton(
         Box(
             modifier = modifier
                 .clip(shape = CircleShape)
-                .glassSurface(shape = CircleShape)
-                .thenIf(condition = StyleState.controlStyle == ControlStyle.SOLID) {
-                    background(Color.Black.copy(alpha = 0.6f))
-                }
-                .thenIf(condition = StyleState.controlStyle == ControlStyle.OUTLINE) {
-                    border(1.5.dp, Color.White.copy(alpha = 0.75f), CircleShape)
-                }
+                .then(
+                    if (glassLook) {
+                        Modifier.playerGlassSurface(shape = CircleShape)
+                    } else {
+                        Modifier.glassSurface(shape = CircleShape)
+                    },
+                )
                 .background(
                     color = when {
-                        // Glass mode draws its own translucent fill instead of an opaque container.
-                        StyleState.glassMode -> Color.Transparent
+                        // Glass draws its own translucent fill instead of an opaque container.
+                        glassLook || StyleState.glassMode -> Color.Transparent
                         enabled -> colors.containerColor
                         else -> colors.disabledContainerColor
                     },

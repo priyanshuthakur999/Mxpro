@@ -49,32 +49,51 @@ fun Modifier.glassSurface(shape: Shape, rim: Color = Color.White): Modifier {
     if (!StyleState.glassMode) return this
     val intensity = StyleState.glassIntensity
     if (StyleState.liquidGlass) return liquidGlassSurface(shape, rim, intensity)
+    return frostedGlassSurface(shape, rim, intensity)
+}
+
+/**
+ * Glass look of the player's own buttons and box. It is always on, whatever Glass mode says:
+ * liquid glass while Liquid glass is on, normal frosted glass otherwise. A faint dark base keeps
+ * icons and text readable over bright video.
+ */
+@Composable
+fun Modifier.playerGlassSurface(shape: Shape, rim: Color = Color.White): Modifier {
+    val intensity = if (StyleState.glassMode) StyleState.glassIntensity else StyleState.DEFAULT_GLASS_INTENSITY
+    val base = this.clip(shape).background(Color.Black.copy(alpha = 0.18f), shape)
+    return if (StyleState.liquidGlass && StyleState.glassMode) {
+        base.liquidGlassSurface(shape, rim, intensity)
+    } else {
+        base.frostedGlassSurface(shape, rim, intensity)
+    }
+}
+
+private fun Modifier.frostedGlassSurface(shape: Shape, rim: Color, intensity: Float): Modifier {
     val fill = Brush.verticalGradient(
         listOf(
             Color.White.copy(alpha = 0.14f + 0.22f * intensity),
             Color.White.copy(alpha = 0.06f + 0.14f * intensity),
         ),
     )
-    val rim = Brush.verticalGradient(
+    val rimBrush = Brush.verticalGradient(
         listOf(rim.copy(alpha = 0.45f), rim.copy(alpha = 0.08f)),
     )
     return this
         .clip(shape)
         .background(brush = fill, shape = shape)
-        .border(width = 1.dp, brush = rim, shape = shape)
+        .border(width = 1.dp, brush = rimBrush, shape = shape)
 }
 
 /**
- * Surface of the panel behind the bottom player controls: glass while Glass mode is on, so it
- * switches with it like the navigation bar does, and a plain dark panel otherwise.
+ * Surface of the panel behind the bottom player controls. With the glass box on it is glass that
+ * follows the theme (liquid glass when Liquid glass is on); otherwise it follows Glass mode.
  */
 @Composable
-fun Modifier.controlsPanelSurface(shape: Shape): Modifier =
-    if (StyleState.glassMode) {
-        glassSurface(shape = shape)
-    } else {
-        clip(shape).background(color = Color.Black.copy(alpha = 0.5f), shape = shape)
-    }
+fun Modifier.controlsPanelSurface(shape: Shape): Modifier = when {
+    StyleState.glassBox -> playerGlassSurface(shape = shape)
+    StyleState.glassMode -> glassSurface(shape = shape)
+    else -> clip(shape).background(color = Color.Black.copy(alpha = 0.5f), shape = shape)
+}
 
 /** Nearly clear body, a soft top sheen and light catching opposite edges. */
 private fun Modifier.liquidGlassSurface(shape: Shape, rim: Color, intensity: Float): Modifier = this
