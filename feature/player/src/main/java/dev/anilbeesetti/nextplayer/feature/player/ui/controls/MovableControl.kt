@@ -17,11 +17,16 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import dev.anilbeesetti.nextplayer.core.ui.theme.StyleState
 import kotlin.math.roundToInt
+
+/** Grid cell used while arranging controls. */
+val ControlGridSize = 24.dp
 
 /** Portrait and landscape keep separate positions. */
 @Composable
@@ -46,6 +51,16 @@ fun Modifier.movable(id: String): Modifier {
     val saved = StyleState.controlOffsets[key] ?: Offset.Zero
     var dragged by remember(key) { mutableStateOf<Offset?>(null) }
     var bounds by remember { mutableStateOf(Rect.Zero) }
+    val cell = with(LocalDensity.current) { ControlGridSize.toPx() }
+    val snap = StyleState.snapToGrid
+
+    // Snaps the control's center, so controls of different sizes still share a line.
+    fun snapped(offset: Offset): Offset {
+        if (!snap || bounds == Rect.Zero) return offset
+        val center = bounds.center + offset
+        val target = Offset((center.x / cell).roundToInt() * cell, (center.y / cell).roundToInt() * cell)
+        return target - bounds.center
+    }
 
     // Keeps the control on screen, also after the layout underneath it has changed.
     fun clamp(offset: Offset): Offset {
@@ -71,23 +86,33 @@ fun Modifier.movable(id: String): Modifier {
         }
     if (!StyleState.layoutEditing) return positioned
 
-    return positioned.pointerInput(key, screen, saved) {
+    return positioned.pointerInput(key, screen, saved, snap, cell) {
         awaitEachGesture {
             // Consumed in the initial pass so the control itself does not react while editing.
             awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).consume()
             var offset = current()
+            // Follows the finger exactly; only the shown position is snapped.
+            var finger = offset
+            var moved = false
             do {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
                 event.changes.forEach {
-                    offset = clamp(offset + it.positionChange())
+                    val change = it.positionChange()
+                    if (change != Offset.Zero) {
+                        moved = true
+                        finger = clamp(finger + change)
+                        offset = clamp(snapped(finger))
+                    }
                     it.consume()
                 }
                 dragged = offset
             } while (event.changes.any { it.pressed })
-            StyleState.applyControlOffsets(
-                StyleState.controlOffsets +
-                    (key to Offset(offset.x / screen.width, offset.y / screen.height)),
-            )
+            if (moved) {
+                StyleState.applyControlOffsets(
+                    StyleState.controlOffsets +
+                        (key to Offset(offset.x / screen.width, offset.y / screen.height)),
+                )
+            }
             dragged = null
         }
     }

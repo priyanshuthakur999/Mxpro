@@ -15,7 +15,7 @@
     <string name="settings_import_success">Settings imported</string>
     <string name="settings_import_failed">Could not finish importing settings. Please try again.</string>
     <string name="settings_import_invalid">Could not read this file, or it contains no supported JSON settings</string>
-    <string name="app_name" translatable="false">Next Player</string>
+    <string name="app_name" translatable="false">MX Pro</string>
     <string name="about_description">Version, support, credits</string>
     <string name="about_name">About</string>
     <string name="appearance_description">Adjust the app to your liking</string>
@@ -39,10 +39,10 @@
     <string name="navigate_up">Navigate up</string>
     <string name="no_videos_found">No videos found</string>
     <string name="open_settings">Open Settings</string>
-    <string name="permission_info">The Next Player app needs \"%1$s\" permission to access and play media. Without it, media access and playback won\'t work. To use the app fully, grant the permission.</string>
+    <string name="permission_info">The MX Pro app needs \"%1$s\" permission to access and play media. Without it, media access and playback won\'t work. To use the app fully, grant the permission.</string>
     <string name="permission_not_granted">Permission Not Granted</string>
     <string name="permission_request">Permission Request</string>
-    <string name="permission_settings">The Next Player app needs \"%1$s\" permission to access and play media. Without it, media access and playback won\'t work. To use the app fully, grant the permission from settings since it was permanently denied.</string>
+    <string name="permission_settings">The MX Pro app needs \"%1$s\" permission to access and play media. Without it, media access and playback won\'t work. To use the app fully, grant the permission from settings since it was permanently denied.</string>
     <string name="player_controls_exit">Navigate up</string>
     <string name="player_controls_next">Player next</string>
     <string name="player_controls_play_pause">Player play pause</string>
@@ -77,7 +77,7 @@
     <string name="size">Size</string>
     <string name="sort">Sort</string>
     <string name="title">Title</string>
-    <string name="title_activity_player">Next Player Activity</string>
+    <string name="title_activity_player">MX Pro Activity</string>
     <string name="unknown_error">An unknown error has occurred</string>
     <string name="playback">Playback</string>
     <string name="interface_name">Interface</string>
@@ -640,6 +640,22 @@
     <string name="credits_name" translatable="false">priyanshu thakur</string>
     <string name="credits_scan_to_pay">Scan to pay with any UPI app</string>
     <string name="credits_qr_description">UPI payment QR code</string>
+    <string name="minimal_mode">Minimal mode</string>
+    <string name="minimal_mode_desc">Removes the panel behind the bottom player controls.</string>
+    <string name="snap_to_grid">Snap to grid</string>
+    <string name="snap_to_grid_desc">Moved controls align to a grid, so lining them up is easy.</string>
+    <string name="app_icon_neon">Neon</string>
+    <string name="app_icon_reel">Film reel</string>
+    <string name="app_icon_clapper">Clapper</string>
+    <string name="app_icon_wave">Sound wave</string>
+    <string name="app_icon_prism">Prism</string>
+    <string name="liquid_glass">Liquid glass</string>
+    <string name="liquid_glass_desc">Clearer glass with glossy edges. Turns Glass mode on.</string>
+    <string name="control_button_style">Player button style</string>
+    <string name="control_style_default">Default</string>
+    <string name="control_style_solid">Solid</string>
+    <string name="control_style_outline">Outline</string>
+    <string name="thumbnail_corners">Thumbnail corners</string>
     <string name="move_controls">Move player controls</string>
     <string name="move_controls_desc">Open a video, drag any control, then tap Done. Portrait and landscape are saved separately. Touch screens only.</string>
     <string name="reset_positions">Reset positions</string>

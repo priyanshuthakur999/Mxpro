@@ -46,6 +46,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -70,9 +71,14 @@ import dev.anilbeesetti.nextplayer.core.ui.components.LocalTopLevelBottomBarVisi
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalTopLevelFabSetter
 import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabState
 import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
+import dev.anilbeesetti.nextplayer.core.ui.theme.GlassBackdrop
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.core.ui.theme.StyleState
 import dev.anilbeesetti.nextplayer.core.ui.theme.glassBackdrop
+import dev.anilbeesetti.nextplayer.core.ui.theme.glassBackdropSource
+import dev.anilbeesetti.nextplayer.core.ui.theme.isLiquidRefractionSupported
 import dev.anilbeesetti.nextplayer.feature.style.styleEntry
+import dev.anilbeesetti.nextplayer.navigation.LocalGlassBackdrop
 import dev.anilbeesetti.nextplayer.navigation.NextNavigationBar
 import dev.anilbeesetti.nextplayer.navigation.NextNavigationRail
 import dev.anilbeesetti.nextplayer.navigation.TopLevelDestination
@@ -301,6 +307,11 @@ fun NavigationLayout(
     var displayedFabState by remember { mutableStateOf<TopLevelFabState?>(value = null) }
     LaunchedEffect(key1 = selectedFabState) { selectedFabState?.let { displayedFabState = it } }
 
+    val backdropLayer = rememberGraphicsLayer()
+    val backdrop = remember(backdropLayer) { GlassBackdrop(backdropLayer) }
+    val backdropColor = MaterialTheme.colorScheme.background.copy(alpha = 1f)
+    val refract = StyleState.glassMode && StyleState.liquidGlass && isLiquidRefractionSupported
+
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(
             modifier = modifier,
@@ -310,13 +321,15 @@ fun NavigationLayout(
                     enter = fadeIn() + slideInVertically { it },
                     exit = fadeOut() + slideOutVertically { it },
                 ) {
-                    NextNavigationBar(
-                        state = state,
-                        fabState = displayedFabState,
-                        contentFocusRequester = contentFocusRequester,
-                        fabFocusRequester = fabFocusRequester,
-                        showFabOnly = showNavRail,
-                    )
+                    CompositionLocalProvider(LocalGlassBackdrop provides backdrop.takeIf { refract }) {
+                        NextNavigationBar(
+                            state = state,
+                            fabState = displayedFabState,
+                            contentFocusRequester = contentFocusRequester,
+                            fabFocusRequester = fabFocusRequester,
+                            showFabOnly = showNavRail,
+                        )
+                    }
                 }
             },
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -325,6 +338,7 @@ fun NavigationLayout(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .thenIf(condition = refract) { glassBackdropSource(backdrop, backdropColor) }
                         .thenIf(condition = isTv) {
                             // The FAB sits outside screen content, whose full-height focus groups
                             // overlap it. Enter the content explicitly instead of searching the rail.

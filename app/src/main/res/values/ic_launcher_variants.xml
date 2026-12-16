@@ -5,4 +5,9 @@
     <color name="ic_launcher_bg_sunset">#FFBF360C</color>
     <color name="ic_launcher_bg_forest">#FF1B5E20</color>
     <color name="ic_launcher_bg_light">#FFF5F5F5</color>
+    <color name="ic_launcher_bg_neon">#0B0614</color>
+    <color name="ic_launcher_bg_reel">#17120C</color>
+    <color name="ic_launcher_bg_clapper">#B3121F</color>
+    <color name="ic_launcher_bg_wave">#06121F</color>
+    <color name="ic_launcher_bg_prism">#101018</color>
 </resources>

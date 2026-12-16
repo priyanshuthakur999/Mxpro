@@ -121,6 +121,72 @@
             </intent-filter>
         </activity-alias>
 
+        <activity-alias
+            android:name=".IconNeon"
+            android:banner="@drawable/tv_banner"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_neon"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconReel"
+            android:banner="@drawable/tv_banner"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_reel"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconClapper"
+            android:banner="@drawable/tv_banner"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_clapper"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconWave"
+            android:banner="@drawable/tv_banner"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_wave"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".IconPrism"
+            android:banner="@drawable/tv_banner"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher_prism"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
         <activity android:name=".crash.CrashActivity" />
 
         <provider

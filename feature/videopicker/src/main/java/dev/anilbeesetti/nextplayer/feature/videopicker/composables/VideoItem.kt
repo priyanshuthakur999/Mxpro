@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
@@ -54,6 +55,7 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.NextSegmentedListItem
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.core.ui.theme.StyleState
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
@@ -299,7 +301,11 @@ private fun ThumbnailView(
     }
     Box(
         modifier = modifier
-            .clip(MaterialTheme.shapes.small)
+            .clip(
+                StyleState.thumbnailCorner.let { radius ->
+                    if (radius < 0f) MaterialTheme.shapes.small else RoundedCornerShape(radius.dp)
+                },
+            )
             .background(MaterialTheme.colorScheme.surfaceColorAtElevation(1.dp))
             .aspectRatio(ratio = 16f / 10f),
     ) {

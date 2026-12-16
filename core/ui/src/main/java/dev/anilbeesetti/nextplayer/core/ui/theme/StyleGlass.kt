@@ -48,6 +48,7 @@ fun supportsWindowBlur(context: Context): Boolean =
 fun Modifier.glassSurface(shape: Shape, rim: Color = Color.White): Modifier {
     if (!StyleState.glassMode) return this
     val intensity = StyleState.glassIntensity
+    if (StyleState.liquidGlass) return liquidGlassSurface(shape, rim, intensity)
     val fill = Brush.verticalGradient(
         listOf(
             Color.White.copy(alpha = 0.14f + 0.22f * intensity),
@@ -62,6 +63,29 @@ fun Modifier.glassSurface(shape: Shape, rim: Color = Color.White): Modifier {
         .background(brush = fill, shape = shape)
         .border(width = 1.dp, brush = rim, shape = shape)
 }
+
+/** Nearly clear body, a soft top sheen and light catching opposite edges. */
+private fun Modifier.liquidGlassSurface(shape: Shape, rim: Color, intensity: Float): Modifier = this
+    .clip(shape)
+    .background(Color.White.copy(alpha = 0.04f + 0.12f * intensity), shape)
+    .background(
+        Brush.verticalGradient(
+            0f to Color.White.copy(alpha = 0.22f),
+            0.45f to Color.Transparent,
+            1f to Color.White.copy(alpha = 0.10f),
+        ),
+        shape,
+    )
+    .border(
+        width = 1.2.dp,
+        brush = Brush.linearGradient(
+            0f to rim.copy(alpha = 0.85f),
+            0.3f to rim.copy(alpha = 0.10f),
+            0.7f to rim.copy(alpha = 0.10f),
+            1f to rim.copy(alpha = 0.60f),
+        ),
+        shape = shape,
+    )
 
 /** Dialog container color: translucent in Glass mode (more opaque when real blur is unavailable). */
 @Composable

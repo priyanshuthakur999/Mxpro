@@ -92,6 +92,8 @@ object StyleState {
     private const val KEY_COLLAPSIBLE = "collapsible_controls"
     private const val KEY_COLLAPSED = "controls_collapsed"
     private const val KEY_MX_LAYOUT = "mx_layout"
+    private const val KEY_MINIMAL_MODE = "minimal_mode"
+    private const val KEY_SNAP_TO_GRID = "snap_to_grid"
     private const val KEY_COMPACT_TRANSPORT = "compact_transport"
     private const val KEY_CONTROL_OFFSETS = "control_offsets"
     private const val KEY_MATCH_FRAME_RATE = "match_frame_rate"
@@ -168,6 +170,25 @@ object StyleState {
     var mxLayout by mutableStateOf(false)
         private set
 
+    /** Hides the panel behind the bottom player controls. */
+    var minimalMode by mutableStateOf(false)
+        private set
+
+    /** Dragged player controls snap to a grid, so they line up easily. */
+    var snapToGrid by mutableStateOf(true)
+        private set
+
+    /** Clearer glass with bright edge highlights; only visible while [glassMode] is on. */
+    var liquidGlass by mutableStateOf(false)
+        private set
+
+    var controlStyle by mutableStateOf(ControlStyle.DEFAULT)
+        private set
+
+    /** Video thumbnail corner radius in dp; negative keeps the theme's shape. */
+    var thumbnailCorner by mutableFloatStateOf(-1f)
+        private set
+
     fun init(context: Context) {
         if (prefs != null) return
         val p = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -193,6 +214,12 @@ object StyleState {
         collapsibleControls = p.getBoolean(KEY_COLLAPSIBLE, false)
         controlsCollapsed = p.getBoolean(KEY_COLLAPSED, false)
         mxLayout = p.getBoolean(KEY_MX_LAYOUT, false)
+        minimalMode = p.getBoolean(KEY_MINIMAL_MODE, false)
+        liquidGlass = p.getBoolean("liquid_glass", false)
+        controlStyle = ControlStyle.entries.firstOrNull { it.name == p.getString("control_style", null) }
+            ?: ControlStyle.DEFAULT
+        thumbnailCorner = p.getFloat("thumbnail_corner", -1f)
+        snapToGrid = p.getBoolean(KEY_SNAP_TO_GRID, true)
         compactTransport = p.getBoolean(KEY_COMPACT_TRANSPORT, false)
         controlOffsets = (p.getString(KEY_CONTROL_OFFSETS, null) ?: "").split('|')
             .mapNotNull { entry ->
@@ -301,7 +328,36 @@ object StyleState {
         prefs?.edit()?.putBoolean(KEY_MX_LAYOUT, value)?.apply()
     }
 
+    fun applyMinimalMode(value: Boolean) {
+        minimalMode = value
+        prefs?.edit()?.putBoolean(KEY_MINIMAL_MODE, value)?.apply()
+    }
+
+    fun applySnapToGrid(value: Boolean) {
+        snapToGrid = value
+        prefs?.edit()?.putBoolean(KEY_SNAP_TO_GRID, value)?.apply()
+    }
+
+    fun applyLiquidGlass(value: Boolean) {
+        if (value) applyGlassMode(true)
+        liquidGlass = value
+        prefs?.edit()?.putBoolean("liquid_glass", value)?.apply()
+    }
+
+    fun applyControlStyle(value: ControlStyle) {
+        controlStyle = value
+        prefs?.edit()?.putString("control_style", value.name)?.apply()
+    }
+
+    fun applyThumbnailCorner(value: Float) {
+        thumbnailCorner = value
+        prefs?.edit()?.putFloat("thumbnail_corner", value)?.apply()
+    }
+
     fun reset() {
+        applyLiquidGlass(false)
+        applyControlStyle(ControlStyle.DEFAULT)
+        applyThumbnailCorner(-1f)
         applyPalette(StylePalettes.DEFAULT_ID)
         applyAccentHue(NO_ACCENT)
         applyShapeScale(1f)
@@ -319,6 +375,8 @@ object StyleState {
         applyCollapsibleControls(false)
         applyControlsCollapsed(false)
         applyMxLayout(false)
+        applyMinimalMode(false)
+        applySnapToGrid(true)
         applyCompactTransport(false)
         applyControlOffsets(emptyMap())
     }
@@ -327,3 +385,5 @@ object StyleState {
     const val DEFAULT_GLASS_INTENSITY = 0.5f
     const val DEFAULT_APP_ICON = "default"
 }
+
+enum class ControlStyle { DEFAULT, SOLID, OUTLINE }

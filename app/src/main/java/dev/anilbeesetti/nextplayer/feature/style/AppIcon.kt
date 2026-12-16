@@ -63,6 +63,41 @@ enum class AppIcon(
         AppR.drawable.ic_launcher_fg_light,
         AppR.color.ic_launcher_bg_light,
     ),
+    NEON(
+        "neon",
+        "IconNeon",
+        R.string.app_icon_neon,
+        AppR.drawable.ic_launcher_fg_neon,
+        AppR.color.ic_launcher_bg_neon,
+    ),
+    REEL(
+        "reel",
+        "IconReel",
+        R.string.app_icon_reel,
+        AppR.drawable.ic_launcher_fg_reel,
+        AppR.color.ic_launcher_bg_reel,
+    ),
+    CLAPPER(
+        "clapper",
+        "IconClapper",
+        R.string.app_icon_clapper,
+        AppR.drawable.ic_launcher_fg_clapper,
+        AppR.color.ic_launcher_bg_clapper,
+    ),
+    WAVE(
+        "wave",
+        "IconWave",
+        R.string.app_icon_wave,
+        AppR.drawable.ic_launcher_fg_wave,
+        AppR.color.ic_launcher_bg_wave,
+    ),
+    PRISM(
+        "prism",
+        "IconPrism",
+        R.string.app_icon_prism,
+        AppR.drawable.ic_launcher_fg_prism,
+        AppR.color.ic_launcher_bg_prism,
+    ),
     ;
 
     companion object {

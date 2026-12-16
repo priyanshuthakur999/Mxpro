@@ -151,7 +151,7 @@ fun MxBottomView(
             .padding(bottom = 8.dp),
     ) {
         // A separate layer, so dragged controls are not clipped by the glass.
-        if (StyleState.glassMode) {
+        if (StyleState.glassMode && !StyleState.minimalMode) {
             Box(
                 Modifier
                     .matchParentSize()

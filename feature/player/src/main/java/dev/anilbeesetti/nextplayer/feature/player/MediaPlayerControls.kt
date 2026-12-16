@@ -2,6 +2,8 @@ package dev.anilbeesetti.nextplayer.feature.player
 
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -136,10 +139,16 @@ internal fun MediaPlayerControls(
                 },
         ) {
             if (mediaPresentationState.isBuffering) {
+                // Short buffering, such as opening a local video, shows no spinner.
+                val alpha = remember { Animatable(initialValue = 0f) }
+                LaunchedEffect(Unit) {
+                    alpha.animateTo(targetValue = 1f, animationSpec = tween(durationMillis = 200, delayMillis = 500))
+                }
                 CircularProgressIndicator(
                     Modifier
                         .align(Alignment.Center)
-                        .size(72.dp),
+                        .size(72.dp)
+                        .graphicsLayer { this.alpha = alpha.value },
                 )
             }
             PlayerGestureIndicators(tapGestureState = tapGestureState)

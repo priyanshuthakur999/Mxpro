@@ -120,7 +120,7 @@ fun ControlsBottomView(
                 .padding(top = 16.dp),
         ) {
             // The glass is a separate layer: it clips, so it must not be a parent of the controls.
-            if (StyleState.glassMode) {
+            if (StyleState.glassMode && !StyleState.minimalMode) {
                 Box(
                     modifier = Modifier
                         .matchParentSize()

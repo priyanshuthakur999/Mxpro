@@ -28,6 +28,9 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -55,6 +58,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.StyledSeekSlider
+import dev.anilbeesetti.nextplayer.core.ui.theme.ControlStyle
 import dev.anilbeesetti.nextplayer.core.ui.theme.PlayerControl
 import dev.anilbeesetti.nextplayer.core.ui.theme.SeekbarStyle
 import dev.anilbeesetti.nextplayer.core.ui.theme.StyleFont
@@ -138,6 +142,13 @@ fun StyleScreen() {
             )
 
             GlassSection()
+            SwitchRow(
+                title = stringResource(R.string.liquid_glass),
+                description = stringResource(R.string.liquid_glass_desc),
+                checked = StyleState.liquidGlass && StyleState.glassMode,
+                onCheckedChange = StyleState::applyLiquidGlass,
+            )
+            LooksSection()
 
             SwitchRow(
                 title = stringResource(R.string.match_frame_rate),
@@ -154,6 +165,18 @@ fun StyleScreen() {
                 description = stringResource(R.string.mx_layout_desc),
                 checked = StyleState.mxLayout,
                 onCheckedChange = StyleState::applyMxLayout,
+            )
+            SwitchRow(
+                title = stringResource(R.string.minimal_mode),
+                description = stringResource(R.string.minimal_mode_desc),
+                checked = StyleState.minimalMode,
+                onCheckedChange = StyleState::applyMinimalMode,
+            )
+            SwitchRow(
+                title = stringResource(R.string.snap_to_grid),
+                description = stringResource(R.string.snap_to_grid_desc),
+                checked = StyleState.snapToGrid,
+                onCheckedChange = StyleState::applySnapToGrid,
             )
             SwitchRow(
                 title = stringResource(R.string.move_controls),
@@ -587,4 +610,34 @@ private fun AppIconOption(icon: AppIcon, selected: Boolean, onClick: () -> Unit)
             modifier = Modifier.padding(top = 4.dp),
         )
     }
+}
+
+@Composable
+private fun LooksSection() {
+    ListSectionTitle(text = stringResource(R.string.control_button_style))
+    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+        ControlStyle.entries.forEachIndexed { index, style ->
+            SegmentedButton(
+                selected = StyleState.controlStyle == style,
+                onClick = { StyleState.applyControlStyle(style) },
+                shape = SegmentedButtonDefaults.itemShape(index, ControlStyle.entries.size),
+            ) {
+                Text(
+                    text = stringResource(
+                        when (style) {
+                            ControlStyle.DEFAULT -> R.string.control_style_default
+                            ControlStyle.SOLID -> R.string.control_style_solid
+                            ControlStyle.OUTLINE -> R.string.control_style_outline
+                        },
+                    ),
+                )
+            }
+        }
+    }
+    ListSectionTitle(text = stringResource(R.string.thumbnail_corners))
+    Slider(
+        value = StyleState.thumbnailCorner.takeIf { it >= 0f } ?: 8f,
+        onValueChange = StyleState::applyThumbnailCorner,
+        valueRange = 0f..28f,
+    )
 }

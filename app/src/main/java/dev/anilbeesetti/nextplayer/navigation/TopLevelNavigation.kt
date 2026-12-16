@@ -4,15 +4,17 @@ import android.os.Build
 import android.view.RoundedCorner
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.BoundsTransform
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterExitState
-import androidx.compose.animation.animateBounds
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -22,9 +24,10 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,6 +37,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -49,12 +53,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
@@ -73,18 +81,20 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.LookaheadScope
+import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
@@ -102,13 +112,18 @@ import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabState
 import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.core.ui.theme.GlassBackdrop
 import dev.anilbeesetti.nextplayer.core.ui.theme.StyleState
 import dev.anilbeesetti.nextplayer.core.ui.theme.glassSurface
+import dev.anilbeesetti.nextplayer.core.ui.theme.isLiquidRefractionSupported
+import dev.anilbeesetti.nextplayer.core.ui.theme.liquidRefraction
 import dev.anilbeesetti.nextplayer.feature.more.navigation.MoreRoute
 import dev.anilbeesetti.nextplayer.feature.network.navigation.NetworkRoute
 import dev.anilbeesetti.nextplayer.feature.playlist.navigation.PlaylistListRoute
 import dev.anilbeesetti.nextplayer.feature.style.StyleRoute
 import dev.anilbeesetti.nextplayer.feature.videopicker.navigation.MediaPickerRoute
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * Top-level destinations shown in the bottom bar / nav rail. The first entry is the start (exit)
@@ -259,8 +274,8 @@ fun TopLevelNavState.isNavigationBetweenTopLevelDestinations(
 
 // Timings measured from the system activity transition (ColorOS 16 Settings), which apps can't
 // borrow directly for in-activity navigation.
-private const val PUSH_DURATION_MILLIS = 320
-private const val POP_DURATION_MILLIS = 360
+private const val PUSH_DURATION_MILLIS = 260
+private const val POP_DURATION_MILLIS = 240
 private val PushEasing = CubicBezierEasing(
     0.3f,
     0.7f,
@@ -273,9 +288,10 @@ private val PopEasing = CubicBezierEasing(
     0.3f,
     1f,
 )
-private const val PARALLAX_FRACTION = 0.3f
+private const val SLIDE_DIVISOR = 8
+private const val PARALLAX_DIVISOR = 16
 private const val PREDICTIVE_PARALLAX_FRACTION = 0.25f
-private const val MAX_SCRIM_ALPHA = 0.5f
+private const val MAX_SCRIM_ALPHA = 0.25f
 
 // Quick Back can select the pop spec while the animated scenes still describe the push.
 // Keep the direction tied to those scenes so the slide can reverse smoothly.
@@ -295,13 +311,13 @@ internal fun TopLevelNavState.navigationTransition(
     ) {
         return fadeIn(
             animationSpec = tween(
-                durationMillis = 200,
+                durationMillis = 150,
                 easing = LinearEasing,
             ),
         ) togetherWith
             fadeOut(
                 animationSpec = tween(
-                    durationMillis = 200,
+                    durationMillis = 150,
                     easing = LinearEasing,
                 ),
             )
@@ -310,30 +326,30 @@ internal fun TopLevelNavState.navigationTransition(
     val isPop = initialState.isPoppingTo(targetState)
     // Predictive back seeks this transition with the gesture progress, so keep it linear to track
     // the finger.
-    val animationSpec = when {
-        isPredictive -> tween<IntOffset>(
-            durationMillis = POP_DURATION_MILLIS,
-            easing = LinearEasing,
-        )
-
-        isPop -> tween(
-            durationMillis = POP_DURATION_MILLIS,
-            easing = PopEasing,
-        )
-
-        else -> tween(
-            durationMillis = PUSH_DURATION_MILLIS,
-            easing = PushEasing,
+    if (isPredictive) {
+        val spec = tween<IntOffset>(durationMillis = POP_DURATION_MILLIS, easing = LinearEasing)
+        return slideInHorizontally(
+            initialOffsetX = { -(it * PREDICTIVE_PARALLAX_FRACTION).toInt() },
+            animationSpec = spec,
+        ) togetherWith slideOutHorizontally(
+            targetOffsetX = { it },
+            animationSpec = spec,
         )
     }
-    val parallax = if (isPredictive) PREDICTIVE_PARALLAX_FRACTION else PARALLAX_FRACTION
-    return slideInHorizontally(
-        initialOffsetX = { if (isPop) -(it * parallax).toInt() else it },
-        animationSpec = animationSpec,
-    ) togetherWith slideOutHorizontally(
-        targetOffsetX = { if (isPop) it else -(it * parallax).toInt() },
-        animationSpec = animationSpec,
-    )
+
+    // A short slide with a fade moves far fewer pixels than a full width slide, so it feels quicker
+    // and hides the first frames of the incoming list.
+    val duration = if (isPop) POP_DURATION_MILLIS else PUSH_DURATION_MILLIS
+    val easing = if (isPop) PopEasing else PushEasing
+    val slideSpec = tween<IntOffset>(durationMillis = duration, easing = easing)
+    val fadeSpec = tween<Float>(durationMillis = duration * 2 / 3, easing = LinearEasing)
+    return if (isPop) {
+        slideInHorizontally(slideSpec) { -it / PARALLAX_DIVISOR } togetherWith
+            slideOutHorizontally(slideSpec) { it / SLIDE_DIVISOR } + fadeOut(fadeSpec)
+    } else {
+        slideInHorizontally(slideSpec) { it / SLIDE_DIVISOR } + fadeIn(fadeSpec) togetherWith
+            slideOutHorizontally(slideSpec) { -it / PARALLAX_DIVISOR }
+    }
 }
 
 /**
@@ -454,7 +470,7 @@ fun NextNavigationBar(
                     modifier = Modifier
                         .testTag(tag = "top_level_fab")
                         .focusRequester(focusRequester = fabFocusRequester)
-                        .tvFocusRing(shape = MaterialTheme.shapes.large)
+                        .tvFocusRing(shape = CircleShape)
                         .focusProperties {
                             if (isTv) {
                                 up =
@@ -462,7 +478,7 @@ fun NextNavigationBar(
                                         ?: contentFocusRequester
                             }
                         },
-                    shape = MaterialTheme.shapes.large,
+                    shape = CircleShape,
                 ) {
                     AnimatedContent(
                         targetState = fab,
@@ -507,6 +523,9 @@ fun NextNavigationBar(
     }
 }
 
+/** Set only for the bar drawn above the recorded screen content. */
+val LocalGlassBackdrop = compositionLocalOf<GlassBackdrop?> { null }
+
 @Composable
 fun NavigationView(
     modifier: Modifier = Modifier,
@@ -514,89 +533,154 @@ fun NavigationView(
     isSelected: (TopLevelDestination) -> Boolean,
     onDestinationClick: (TopLevelDestination) -> Unit,
 ) {
-    val animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Rect>()
-    val boundsTransform = remember { BoundsTransform { _, _ -> animationSpec } }
-
     val glass = StyleState.glassMode
     val shadowPx = with(LocalDensity.current) { 6.dp.toPx() }
-    Box(
-        modifier = modifier
-            // Glass mode is translucent, so no drop shadow bleeding through it.
-            .thenIf(condition = !glass) {
-                graphicsLayer(shadowElevation = shadowPx, shape = CircleShape)
-            }
-            .clip(shape = CircleShape)
-            .thenIf(condition = !glass) { background(MaterialTheme.colorScheme.surfaceContainer) }
-            .glassSurface(shape = CircleShape, rim = glassRimColor())
-            .padding(4.dp),
-    ) {
-        LookaheadScope {
-            val pill = remember {
-                movableContentOf<BoxScope> { scope ->
-                    with(receiver = scope) {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .animateBounds(
-                                    lookaheadScope = this@LookaheadScope,
-                                    boundsTransform = boundsTransform,
-                                )
-                                .clip(shape = CircleShape)
-                                .background(
-                                    MaterialTheme.colorScheme.secondaryContainer.copy(
-                                        alpha = if (glass) 0.7f else 1f,
-                                    ),
-                                ),
-                        )
-                    }
-                }
-            }
 
+    // Left edge and size of every item, in the row's coordinates.
+    val itemBounds = remember { mutableStateMapOf<Int, Rect>() }
+    var dragX by remember { mutableStateOf<Float?>(null) }
+    val backdrop = LocalGlassBackdrop.current
+    val lens = rememberGraphicsLayer()
+    val isDragging = dragX != null
+    val selectedIndex = destinations.indexOfFirst(isSelected)
+
+    fun indexAt(x: Float): Int = itemBounds.entries
+        .filter { it.key < destinations.size }
+        .minByOrNull { abs(it.value.center.x - x) }
+        ?.key ?: selectedIndex
+
+    val highlightedIndex = dragX?.let(::indexAt) ?: selectedIndex
+    val currentSelectedIndex by rememberUpdatedState(selectedIndex)
+    val currentDestinations by rememberUpdatedState(destinations)
+    val currentOnClick by rememberUpdatedState(onDestinationClick)
+
+    val pillBounds = itemBounds[selectedIndex]
+    val targetLeft = pillBounds?.let { selected ->
+        val x = dragX ?: return@let selected.left
+        val first = itemBounds[0]?.left ?: selected.left
+        val last = itemBounds[destinations.lastIndex]?.left ?: selected.left
+        (x - selected.width / 2).coerceIn(first, maxOf(first, last))
+    }
+    val pillLeft = remember { Animatable(initialValue = 0f) }
+    var isPillPlaced by remember { mutableStateOf(false) }
+    LaunchedEffect(targetLeft) {
+        val left = targetLeft ?: return@LaunchedEffect
+        if (isPillPlaced) {
+            pillLeft.animateTo(left, spring(dampingRatio = 0.75f, stiffness = if (isDragging) 1500f else 500f))
+        } else {
+            pillLeft.snapTo(left)
+            isPillPlaced = true
+        }
+    }
+    // The pill swells like a lens while it is being dragged.
+    val pillScale by animateFloatAsState(
+        targetValue = if (isDragging) 1.3f else 1f,
+        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow),
+        label = "nav_pill_scale",
+    )
+
+    Box(modifier = modifier) {
+        // Separate layer, so the zoomed pill is not clipped by the bar.
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                // Glass mode is translucent, so no drop shadow bleeding through it.
+                .thenIf(condition = !glass) {
+                    graphicsLayer(shadowElevation = shadowPx, shape = CircleShape)
+                }
+                .clip(shape = CircleShape)
+                .then(
+                    if (glass && StyleState.liquidGlass && backdrop != null && isLiquidRefractionSupported) {
+                        Modifier.liquidRefraction(backdrop, lens)
+                    } else {
+                        Modifier
+                    },
+                )
+                .thenIf(condition = !glass) { background(MaterialTheme.colorScheme.surfaceContainer) }
+                .glassSurface(shape = CircleShape, rim = glassRimColor()),
+        )
+        Box(modifier = Modifier.padding(4.dp)) {
+            if (pillBounds != null) {
+                val size = with(LocalDensity.current) {
+                    DpSize(pillBounds.width.toDp(), pillBounds.height.toDp())
+                }
+                Box(
+                    modifier = Modifier
+                        .offset { IntOffset(pillLeft.value.roundToInt(), 0) }
+                        .size(size)
+                        .graphicsLayer {
+                            scaleX = pillScale
+                            scaleY = pillScale
+                        }
+                        .clip(shape = CircleShape)
+                        .background(
+                            MaterialTheme.colorScheme.secondaryContainer.copy(
+                                alpha = if (glass || isDragging) 0.7f else 1f,
+                            ),
+                        )
+                        .thenIf(condition = isDragging) {
+                            border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape)
+                        },
+                )
+            }
             Row(
+                modifier = Modifier.pointerInput(destinations) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { dragX = it.x },
+                        onDragEnd = {
+                            val index = dragX?.let(::indexAt)
+                            dragX = null
+                            if (index != null && index != currentSelectedIndex) {
+                                currentDestinations.getOrNull(index)?.let(currentOnClick)
+                            }
+                        },
+                        onDragCancel = { dragX = null },
+                        onHorizontalDrag = { change, _ ->
+                            change.consume()
+                            dragX = change.position.x
+                        },
+                    )
+                },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                destinations.forEach { destination ->
-                    val isSelected = isSelected(destination)
+                destinations.forEachIndexed { index, destination ->
+                    val isHighlighted = index == highlightedIndex
+                    val iconScale by animateFloatAsState(
+                        targetValue = if (isDragging && isHighlighted) 1.35f else 1f,
+                        animationSpec = spring(dampingRatio = 0.55f),
+                        label = "nav_icon_scale",
+                    )
                     Box(
-                        modifier = Modifier.zIndex(zIndex = if (isSelected) 0f else 1f),
+                        modifier = Modifier
+                            .onGloballyPositioned { itemBounds[index] = it.boundsInParent() }
+                            .tvFocusRing(shape = RoundedCornerShape(99.dp))
+                            .clip(shape = CircleShape)
+                            .selectable(
+                                selected = index == selectedIndex,
+                                onClick = { onDestinationClick(destination) },
+                                role = Role.Tab,
+                                indication = null,
+                                interactionSource = null,
+                            )
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (isSelected) {
-                            pill(this)
-                        }
-                        Column(
-                            Modifier
-                                .tvFocusRing(shape = RoundedCornerShape(99.dp))
-                                .clip(shape = CircleShape)
-                                .selectable(
-                                    selected = isSelected,
-                                    onClick = { onDestinationClick(destination) },
-                                    role = Role.Tab,
-                                    indication = null,
-                                    interactionSource = null,
-                                )
-                                .padding(
-                                    horizontal = 16.dp,
-                                    vertical = 12.dp,
-                                ),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            CompositionLocalProvider(
-                                value = LocalContentColor provides if (isSelected) {
-                                    MaterialTheme.colorScheme.onSecondaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
+                        Icon(
+                            imageVector = destination.icon,
+                            contentDescription = stringResource(destination.labelRes),
+                            tint = if (isHighlighted) {
+                                MaterialTheme.colorScheme.onSecondaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier
+                                .size(24.dp)
+                                .graphicsLayer {
+                                    scaleX = iconScale
+                                    scaleY = iconScale
                                 },
-                            ) {
-                                Icon(
-                                    imageVector = destination.icon,
-                                    contentDescription = stringResource(destination.labelRes),
-                                    modifier = Modifier.size(24.dp),
-                                )
-                            }
-                        }
+                        )
                     }
                 }
             }
