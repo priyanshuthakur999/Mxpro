@@ -466,7 +466,7 @@ internal fun MediaPickerScreenContent(
                                 recentlyPlayedVideo = state.recentlyPlayedVideo,
                                 recentlyPlayedFolder = state.recentlyPlayedFolder,
                                 showResumeCard = state.folderName == null,
-                                loadFolderThumbnails = viewModel::loadFolderThumbnails,
+                                loadFolderThumbnails = loadFolderThumbnails,
                                 mediaHolder = mediaHolder,
                                 preferences = state.preferences,
                                 onFolderClick = {
