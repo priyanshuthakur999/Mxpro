@@ -140,35 +140,33 @@ fun StyleScreen(onNavigateUp: (() -> Unit)? = null) {
             }
 
             SwitchRow(
+                title = stringResource(R.string.amoled_black),
+                description = stringResource(R.string.amoled_black_desc),
+                checked = StyleState.amoledBlack,
+                onCheckedChange = StyleState::applyAmoledBlack,
+            )
+
+            SwitchRow(
                 title = stringResource(R.string.dynamic_video_color),
                 description = stringResource(R.string.dynamic_video_color_desc),
                 checked = StyleState.dynamicVideoColor,
                 onCheckedChange = StyleState::applyDynamicVideoColor,
             )
 
+            ListSectionTitle(text = stringResource(R.string.style_effects))
+            GlassSection()
+            SwitchRow(
+                title = stringResource(R.string.liquid_glass),
+                description = stringResource(R.string.liquid_glass_desc),
+                checked = StyleState.liquidGlass && StyleState.glassMode,
+                onCheckedChange = StyleState::applyLiquidGlass,
+            )
             SwitchRow(
                 title = stringResource(R.string.ambient_glow),
                 description = stringResource(R.string.ambient_glow_desc),
                 checked = StyleState.ambientGlow,
                 onCheckedChange = StyleState::applyAmbientGlow,
             )
-
-            Text(
-                text = stringResource(R.string.gesture_indicator_style),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(top = 4.dp),
-            ) {
-                GestureIndicatorStyle.entries.forEach { option ->
-                    FilterChip(
-                        selected = StyleState.gestureIndicatorStyle == option,
-                        onClick = { StyleState.applyGestureIndicatorStyle(option) },
-                        label = { Text(text = stringResource(option.labelRes)) },
-                    )
-                }
-            }
 
             ListSectionTitle(text = stringResource(R.string.style_home))
             Text(
@@ -193,25 +191,34 @@ fun StyleScreen(onNavigateUp: (() -> Unit)? = null) {
                 checked = StyleState.resumeCard,
                 onCheckedChange = StyleState::applyResumeCard,
             )
+            ThumbnailCornersSection()
+            ListSectionTitle(text = stringResource(R.string.style_nav_bar))
+            NavBarSection()
 
-            ListSectionTitle(text = stringResource(R.string.seekbar_style))
+            ListSectionTitle(text = stringResource(R.string.style_player_look))
+            Text(
+                text = stringResource(R.string.seekbar_style),
+                style = MaterialTheme.typography.bodyLarge,
+            )
             SeekbarSection()
 
-            SwitchRow(
-                title = stringResource(R.string.amoled_black),
-                description = stringResource(R.string.amoled_black_desc),
-                checked = StyleState.amoledBlack,
-                onCheckedChange = StyleState::applyAmoledBlack,
+            ControlButtonStyleSection()
+            Text(
+                text = stringResource(R.string.gesture_indicator_style),
+                style = MaterialTheme.typography.bodyLarge,
             )
-
-            GlassSection()
-            SwitchRow(
-                title = stringResource(R.string.liquid_glass),
-                description = stringResource(R.string.liquid_glass_desc),
-                checked = StyleState.liquidGlass && StyleState.glassMode,
-                onCheckedChange = StyleState::applyLiquidGlass,
-            )
-            LooksSection()
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(top = 4.dp),
+            ) {
+                GestureIndicatorStyle.entries.forEach { option ->
+                    FilterChip(
+                        selected = StyleState.gestureIndicatorStyle == option,
+                        onClick = { StyleState.applyGestureIndicatorStyle(option) },
+                        label = { Text(text = stringResource(option.labelRes)) },
+                    )
+                }
+            }
 
             SwitchRow(
                 title = stringResource(R.string.match_frame_rate),
@@ -220,12 +227,10 @@ fun StyleScreen(onNavigateUp: (() -> Unit)? = null) {
                 onCheckedChange = StyleState::applyMatchFrameRate,
             )
 
-            ListSectionTitle(text = stringResource(R.string.style_nav_bar))
-            NavBarSection()
-
             ListSectionTitle(text = stringResource(R.string.style_player_controls))
             PlayerControlsSection()
 
+            ListSectionTitle(text = stringResource(R.string.style_player_layout))
             SwitchRow(
                 title = stringResource(R.string.mx_layout),
                 description = stringResource(R.string.mx_layout_desc),
@@ -233,11 +238,31 @@ fun StyleScreen(onNavigateUp: (() -> Unit)? = null) {
                 onCheckedChange = StyleState::applyMxLayout,
             )
             SwitchRow(
+                title = stringResource(R.string.controls_panel),
+                description = stringResource(R.string.controls_panel_desc),
+                checked = StyleState.controlsPanel,
+                onCheckedChange = StyleState::applyControlsPanel,
+            )
+            SwitchRow(
                 title = stringResource(R.string.minimal_mode),
                 description = stringResource(R.string.minimal_mode_desc),
                 checked = StyleState.minimalMode,
                 onCheckedChange = StyleState::applyMinimalMode,
             )
+            SwitchRow(
+                title = stringResource(R.string.compact_transport),
+                description = stringResource(R.string.compact_transport_desc),
+                checked = StyleState.compactTransport,
+                onCheckedChange = StyleState::applyCompactTransport,
+            )
+            SwitchRow(
+                title = stringResource(R.string.collapsible_controls),
+                description = stringResource(R.string.collapsible_controls_desc),
+                checked = StyleState.collapsibleControls,
+                onCheckedChange = StyleState::applyCollapsibleControls,
+            )
+
+            ListSectionTitle(text = stringResource(R.string.style_player_arrange))
             val context = LocalContext.current
             TextButton(onClick = { context.startActivity(Intent(context, LayoutEditorActivity::class.java)) }) {
                 Text(text = stringResource(R.string.move_controls))
@@ -252,18 +277,6 @@ fun StyleScreen(onNavigateUp: (() -> Unit)? = null) {
                 description = stringResource(R.string.rotate_controls_with_video_desc),
                 checked = StyleState.rotateControlsWithVideo,
                 onCheckedChange = StyleState::applyRotateControlsWithVideo,
-            )
-            SwitchRow(
-                title = stringResource(R.string.compact_transport),
-                description = stringResource(R.string.compact_transport_desc),
-                checked = StyleState.compactTransport,
-                onCheckedChange = StyleState::applyCompactTransport,
-            )
-            SwitchRow(
-                title = stringResource(R.string.collapsible_controls),
-                description = stringResource(R.string.collapsible_controls_desc),
-                checked = StyleState.collapsibleControls,
-                onCheckedChange = StyleState::applyCollapsibleControls,
             )
 
             ListSectionTitle(text = stringResource(R.string.style_app_icon))
@@ -707,7 +720,7 @@ private fun AppIconOption(icon: AppIcon, selected: Boolean, onClick: () -> Unit)
 }
 
 @Composable
-private fun LooksSection() {
+private fun ControlButtonStyleSection() {
     ListSectionTitle(text = stringResource(R.string.control_button_style))
     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
         ControlStyle.entries.forEachIndexed { index, style ->
@@ -728,6 +741,10 @@ private fun LooksSection() {
             }
         }
     }
+}
+
+@Composable
+private fun ThumbnailCornersSection() {
     ListSectionTitle(text = stringResource(R.string.thumbnail_corners))
     Slider(
         value = StyleState.thumbnailCorner.takeIf { it >= 0f } ?: 8f,

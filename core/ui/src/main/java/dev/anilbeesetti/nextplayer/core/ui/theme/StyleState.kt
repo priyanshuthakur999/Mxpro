@@ -55,6 +55,9 @@ enum class GestureIndicatorStyle(@StringRes val labelRes: Int) {
     DEFAULT(R.string.gesture_indicator_default),
     PILL(R.string.gesture_indicator_pill),
     RING(R.string.gesture_indicator_ring),
+    STEPS(R.string.gesture_indicator_steps),
+    MINIMAL_TEXT(R.string.gesture_indicator_minimal_text),
+    MINIMAL_BAR(R.string.gesture_indicator_minimal_bar),
 }
 
 /** How folders are drawn on the home screen. */
@@ -122,6 +125,7 @@ object StyleState {
     private const val KEY_COLLAPSED = "controls_collapsed"
     private const val KEY_MX_LAYOUT = "mx_layout"
     private const val KEY_MINIMAL_MODE = "minimal_mode"
+    private const val KEY_CONTROLS_PANEL = "controls_panel"
     private const val KEY_COMPACT_TRANSPORT = "compact_transport"
     private const val KEY_ROTATE_CONTROLS = "rotate_controls_with_video"
     private const val KEY_LAYOUT_V2 = "layout_v2"
@@ -210,6 +214,10 @@ object StyleState {
     var mxLayout by mutableStateOf(false)
         private set
 
+    /** Draws a rounded panel behind the bottom player controls; glass while [glassMode] is on. */
+    var controlsPanel by mutableStateOf(true)
+        private set
+
     /** Hides the panel behind the bottom player controls. */
     var minimalMode by mutableStateOf(false)
         private set
@@ -284,6 +292,7 @@ object StyleState {
         controlsCollapsed = p.getBoolean(KEY_COLLAPSED, false)
         mxLayout = p.getBoolean(KEY_MX_LAYOUT, false)
         minimalMode = p.getBoolean(KEY_MINIMAL_MODE, false)
+        controlsPanel = p.getBoolean(KEY_CONTROLS_PANEL, true)
         liquidGlass = p.getBoolean("liquid_glass", false)
         controlStyle = ControlStyle.entries.firstOrNull { it.name == p.getString("control_style", null) }
             ?: ControlStyle.DEFAULT
@@ -432,6 +441,11 @@ object StyleState {
         prefs?.edit()?.putBoolean(KEY_MX_LAYOUT, value)?.apply()
     }
 
+    fun applyControlsPanel(value: Boolean) {
+        controlsPanel = value
+        prefs?.edit()?.putBoolean(KEY_CONTROLS_PANEL, value)?.apply()
+    }
+
     fun applyMinimalMode(value: Boolean) {
         minimalMode = value
         prefs?.edit()?.putBoolean(KEY_MINIMAL_MODE, value)?.apply()
@@ -536,6 +550,7 @@ object StyleState {
         applyControlsCollapsed(false)
         applyMxLayout(false)
         applyMinimalMode(false)
+        applyControlsPanel(true)
         applyCompactTransport(false)
         applyRotateControlsWithVideo(false)
         applyControlOffsets(emptyMap())

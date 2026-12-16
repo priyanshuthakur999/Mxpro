@@ -32,7 +32,7 @@ import androidx.media3.common.util.Util
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.PlayerControl
 import dev.anilbeesetti.nextplayer.core.ui.theme.StyleState
-import dev.anilbeesetti.nextplayer.core.ui.theme.glassSurface
+import dev.anilbeesetti.nextplayer.core.ui.theme.controlsPanelSurface
 import dev.anilbeesetti.nextplayer.feature.player.buttons.NextButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayPauseButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButton
@@ -122,12 +122,13 @@ fun MxBottomView(
             .padding(horizontal = 12.dp)
             .padding(bottom = 8.dp),
     ) {
-        // A separate layer, so dragged controls are not clipped by the glass.
-        if (StyleState.glassMode && !StyleState.minimalMode) {
+        val showPanel = StyleState.controlsPanel && !StyleState.minimalMode
+        // A separate layer, so dragged controls are not clipped by the panel.
+        if (showPanel) {
             Box(
                 Modifier
                     .matchParentSize()
-                    .glassSurface(shape = RoundedCornerShape(28.dp)),
+                    .controlsPanelSurface(shape = RoundedCornerShape(28.dp)),
             )
         }
         Column(

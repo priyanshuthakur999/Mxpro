@@ -20,7 +20,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -283,22 +282,13 @@ fun TopLevelNavState.isNavigationBetweenTopLevelDestinations(
 // shows through while the new list is still loading its first frame.
 private const val ENTER_DURATION_MILLIS = 200
 private const val ENTER_DELAY_MILLIS = 30
-private const val POP_EXIT_DURATION_MILLIS = 160
-private const val PREDICTIVE_DURATION_MILLIS = 250
 private const val DRIFT_DIVISOR = 14
-private const val PREDICTIVE_PARALLAX_FRACTION = 0.25f
 private const val TAB_FADE_MILLIS = 120
 private val EnterEasing = CubicBezierEasing(
     0.2f,
     0f,
     0f,
     1f,
-)
-private val PopEasing = CubicBezierEasing(
-    0.3f,
-    0f,
-    0.8f,
-    0.15f,
 )
 
 // Quick Back can select the pop spec while the animated scenes still describe the push.
@@ -331,51 +321,26 @@ internal fun TopLevelNavState.navigationTransition(
             )
     }
 
-    // Predictive back seeks this transition with the gesture progress, so keep it linear to track
-    // the finger.
-    if (isPredictive) {
-        val spec = tween<IntOffset>(durationMillis = PREDICTIVE_DURATION_MILLIS, easing = LinearEasing)
-        return slideInHorizontally(
-            initialOffsetX = { -(it * PREDICTIVE_PARALLAX_FRACTION).toInt() },
-            animationSpec = spec,
-        ) togetherWith slideOutHorizontally(
-            targetOffsetX = { it },
-            animationSpec = spec,
-        )
+    // Going back is instant: no predictive gesture animation and no pop animation.
+    if (isPredictive || initialState.isPoppingTo(targetState)) {
+        return EnterTransition.None togetherWith ExitTransition.None
     }
 
-    return if (initialState.isPoppingTo(targetState)) {
-        // The screen on top fades away and drifts out, uncovering the one below.
-        EnterTransition.None togetherWith (
-            fadeOut(
-                animationSpec = tween(
-                    durationMillis = POP_EXIT_DURATION_MILLIS,
-                    easing = LinearEasing,
-                ),
-            ) + slideOutHorizontally(
-                animationSpec = tween<IntOffset>(
-                    durationMillis = POP_EXIT_DURATION_MILLIS,
-                    easing = PopEasing,
-                ),
-            ) { it / DRIFT_DIVISOR }
-            )
-    } else {
+    return (
         // A short delay lets the new screen's first content land before it becomes visible.
-        (
-            fadeIn(
-                animationSpec = tween(
-                    durationMillis = ENTER_DURATION_MILLIS,
-                    delayMillis = ENTER_DELAY_MILLIS,
-                    easing = LinearOutSlowInEasing,
-                ),
-            ) + slideInHorizontally(
-                animationSpec = tween<IntOffset>(
-                    durationMillis = ENTER_DURATION_MILLIS,
-                    easing = EnterEasing,
-                ),
-            ) { it / DRIFT_DIVISOR }
-            ) togetherWith ExitTransition.None
-    }
+        fadeIn(
+            animationSpec = tween(
+                durationMillis = ENTER_DURATION_MILLIS,
+                delayMillis = ENTER_DELAY_MILLIS,
+                easing = LinearOutSlowInEasing,
+            ),
+        ) + slideInHorizontally(
+            animationSpec = tween<IntOffset>(
+                durationMillis = ENTER_DURATION_MILLIS,
+                easing = EnterEasing,
+            ),
+        ) { it / DRIFT_DIVISOR }
+        ) togetherWith ExitTransition.None
 }
 
 @Composable

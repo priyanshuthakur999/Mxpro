@@ -5,10 +5,13 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,6 +34,7 @@ import dev.anilbeesetti.nextplayer.core.ui.theme.GestureIndicatorStyle
 
 private const val NORMAL_MAX = 100
 private const val FILL_ANIMATION_MILLIS = 90
+private const val STEP_SIZE = 10
 private val BoostColor = Color(0xFFFC6E6E)
 
 /** Picks the indicator for the chosen [style]; the default style is the original side bar. */
@@ -50,6 +54,9 @@ internal fun StyledGestureIndicator(
 
         GestureIndicatorStyle.PILL -> PillGestureIndicator(icon = icon, value = value, maxValue = maxValue)
         GestureIndicatorStyle.RING -> RingGestureIndicator(icon = icon, value = value, maxValue = maxValue)
+        GestureIndicatorStyle.STEPS -> StepsGestureIndicator(icon = icon, value = value, maxValue = maxValue)
+        GestureIndicatorStyle.MINIMAL_TEXT -> MinimalTextGestureIndicator(icon = icon, value = value, maxValue = maxValue)
+        GestureIndicatorStyle.MINIMAL_BAR -> MinimalBarGestureIndicator(value = value, maxValue = maxValue)
     }
 }
 
@@ -152,4 +159,92 @@ private fun RingGestureIndicator(icon: Painter, value: Int, maxValue: Int) {
             )
         }
     }
+}
+
+/** One small block per 10 points, like the system volume bar; blocks in the boost range turn red. */
+@Composable
+private fun StepsGestureIndicator(icon: Painter, value: Int, maxValue: Int) {
+    val steps = (maxValue / STEP_SIZE).coerceAtLeast(1)
+    val filled = (value.coerceIn(0, maxValue) + STEP_SIZE - 1) / STEP_SIZE
+    Column(
+        modifier = Modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color.Black.copy(alpha = 0.38f))
+            .padding(horizontal = 10.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        for (step in steps downTo 1) {
+            val active = step <= filled
+            val color = when {
+                !active -> Color.White.copy(alpha = 0.22f)
+                step * STEP_SIZE > NORMAL_MAX -> BoostColor
+                else -> Color.White
+            }
+            Box(
+                modifier = Modifier
+                    .size(width = 28.dp, height = 8.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(color),
+            )
+        }
+        Icon(
+            painter = icon,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.padding(top = 6.dp).size(22.dp),
+        )
+    }
+}
+
+/** Small pill with just the icon and the number. */
+@Composable
+private fun MinimalTextGestureIndicator(icon: Painter, value: Int, maxValue: Int) {
+    val boosting = maxValue > NORMAL_MAX && value > NORMAL_MAX
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(Color.Black.copy(alpha = 0.38f))
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(
+            painter = icon,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(
+            text = value.coerceIn(0, maxValue).toString(),
+            style = MaterialTheme.typography.labelLarge,
+            color = if (boosting) BoostColor else Color.White,
+        )
+    }
+}
+
+/** Only a thin line that fills from the bottom, with no icon and no background. */
+@Composable
+private fun MinimalBarGestureIndicator(value: Int, maxValue: Int) {
+    val fraction = animateFloatAsState(
+        targetValue = value.coerceIn(0, maxValue).toFloat() / maxValue.toFloat(),
+        animationSpec = tween(durationMillis = FILL_ANIMATION_MILLIS),
+        label = "gesture_line_fill",
+    )
+    val boosting = maxValue > NORMAL_MAX && value > NORMAL_MAX
+    val fillColor = if (boosting) BoostColor else Color.White
+    Box(
+        modifier = Modifier
+            .size(width = 4.dp, height = 140.dp)
+            .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.25f))
+            .drawBehind {
+                val fillHeight = size.height * fraction.value
+                drawRect(
+                    color = fillColor,
+                    topLeft = Offset(0f, size.height - fillHeight),
+                    size = Size(size.width, fillHeight),
+                )
+            },
+    )
 }

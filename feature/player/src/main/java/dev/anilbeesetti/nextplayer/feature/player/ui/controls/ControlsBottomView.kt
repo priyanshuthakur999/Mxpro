@@ -51,7 +51,7 @@ import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.core.ui.theme.PlayerControl
 import dev.anilbeesetti.nextplayer.core.ui.theme.StyleState
-import dev.anilbeesetti.nextplayer.core.ui.theme.glassSurface
+import dev.anilbeesetti.nextplayer.core.ui.theme.controlsPanelSurface
 import dev.anilbeesetti.nextplayer.feature.player.buttons.NextButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayPauseButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButton
@@ -115,17 +115,18 @@ fun ControlsBottomView(
                 .padding(horizontal = 16.dp)
                 .padding(top = 16.dp),
         ) {
-            // The glass is a separate layer: it clips, so it must not be a parent of the controls.
-            if (StyleState.glassMode && !StyleState.minimalMode) {
+            val showPanel = StyleState.controlsPanel && !StyleState.minimalMode
+            // The panel is a separate layer: it clips, so it must not be a parent of the controls.
+            if (showPanel) {
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .glassSurface(shape = RoundedCornerShape(28.dp)),
+                        .controlsPanelSurface(shape = RoundedCornerShape(28.dp)),
                 )
             }
             Column(
                 modifier = Modifier
-                    .thenIf(condition = StyleState.glassMode) { padding(12.dp) }
+                    .thenIf(condition = showPanel) { padding(12.dp) }
                     .padding(
                         bottom =
                             16.dp.takeIf { systemBarsPadding.calculateBottomPadding() == 0.dp } ?: 0.dp,

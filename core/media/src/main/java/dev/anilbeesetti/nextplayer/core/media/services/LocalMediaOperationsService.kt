@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.app.PendingIntent
 import android.app.RecoverableSecurityException
+import android.content.ActivityNotFoundException
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -15,6 +16,7 @@ import android.os.Process
 import android.provider.BaseColumns
 import android.provider.DocumentsContract
 import android.provider.MediaStore
+import android.provider.Settings
 import android.system.Os
 import android.webkit.MimeTypeMap
 import androidx.activity.ComponentActivity
@@ -46,6 +48,9 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 import org.koin.core.annotation.Single
 
+private const val MEDIA_PREFS = "media_operations"
+private const val KEY_MANAGE_MEDIA_ASKED = "manage_media_asked"
+
 @Single
 class LocalMediaOperationsService(private val context: Context) : MediaOperationsService {
 
@@ -54,6 +59,8 @@ class LocalMediaOperationsService(private val context: Context) : MediaOperation
     private var mediaRequestLauncher:
         SuspendActivityResultLauncher<IntentSenderRequest, ActivityResult>? = null
     private var storagePermissionLauncher: SuspendActivityResultLauncher<String, Boolean>? = null
+    private var settingsLauncher: SuspendActivityResultLauncher<Intent, ActivityResult>? = null
+    private val mediaPrefs by lazy { context.getSharedPreferences(MEDIA_PREFS, Context.MODE_PRIVATE) }
 
     override fun initialize(activity: ComponentActivity) {
         this.activity = activity
@@ -63,10 +70,14 @@ class LocalMediaOperationsService(private val context: Context) : MediaOperation
         storagePermissionLauncher = activity.registerForSuspendActivityResult(
             contract = ActivityResultContracts.RequestPermission(),
         )
+        settingsLauncher = activity.registerForSuspendActivityResult(
+            contract = ActivityResultContracts.StartActivityForResult(),
+        )
     }
 
     override suspend fun deleteMedia(uris: List<Uri>, permanently: Boolean): Boolean =
         withContext(Dispatchers.IO) {
+            askManageMediaAccessOnce()
             return@withContext if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 if (permanently) deleteMediaR(uris = uris) else trashMediaR(uris = uris)
             } else {
@@ -660,16 +671,20 @@ class LocalMediaOperationsService(private val context: Context) : MediaOperation
         )?.resultCode == Activity.RESULT_OK
 
     @RequiresApi(Build.VERSION_CODES.R)
-    private suspend fun deleteMediaR(uris: List<Uri>): Boolean = runMediaRequests(
-        items = uris,
-        itemExists = ::mediaExists,
-        request = ::requestDeleteR,
-    )
+    private suspend fun deleteMediaR(uris: List<Uri>): Boolean {
+        val pending = if (canManageMedia()) uris.filterNot(::deleteSilently) else uris
+        return pending.isEmpty() || runMediaRequests(
+            items = pending,
+            itemExists = ::mediaExists,
+            request = ::requestDeleteR,
+        )
+    }
 
     @RequiresApi(Build.VERSION_CODES.R)
-    private suspend fun trashMediaR(uris: List<Uri>, trashed: Boolean = true): Boolean =
-        runMediaRequests(
-            items = uris,
+    private suspend fun trashMediaR(uris: List<Uri>, trashed: Boolean = true): Boolean {
+        val pending = if (canManageMedia()) uris.filterNot { trashSilently(uri = it, trashed = trashed) } else uris
+        return pending.isEmpty() || runMediaRequests(
+            items = pending,
             itemExists = ::mediaExists,
             request = {
                 requestTrashR(
@@ -678,6 +693,44 @@ class LocalMediaOperationsService(private val context: Context) : MediaOperation
                 )
             },
         )
+    }
+
+    private fun canManageMedia(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && MediaStore.canManageMedia(context)
+
+    // With media management access the system skips its confirmation dialog for these calls.
+    private fun deleteSilently(uri: Uri): Boolean =
+        runCatching { contentResolver.delete(uri, null, null) > 0 }.getOrDefault(defaultValue = false)
+
+    private fun trashSilently(uri: Uri, trashed: Boolean): Boolean = runCatching {
+        contentResolver.update(
+            uri,
+            ContentValues().apply {
+                put(MediaStore.MediaColumns.IS_TRASHED, if (trashed) 1 else 0)
+            },
+            null,
+            null,
+        ) > 0
+    }.getOrDefault(defaultValue = false)
+
+    /**
+     * Opens the "Media management" settings page once, where the person can allow this app to
+     * delete videos without a confirmation each time. Later deletes fall back to the system dialog.
+     */
+    private suspend fun askManageMediaAccessOnce() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || canManageMedia()) return
+        if (mediaPrefs.getBoolean(KEY_MANAGE_MEDIA_ASKED, false)) return
+        mediaPrefs.edit().putBoolean(KEY_MANAGE_MEDIA_ASKED, true).apply()
+        try {
+            settingsLauncher?.launch(
+                input = Intent(Settings.ACTION_REQUEST_MANAGE_MEDIA).setData(
+                    Uri.fromParts("package", context.packageName, null),
+                ),
+            )
+        } catch (_: ActivityNotFoundException) {
+            // This device has no such settings page, so the system dialog stays.
+        }
+    }
 
     @RequiresApi(Build.VERSION_CODES.R)
     private suspend fun requestTrashR(uris: List<Uri>, trashed: Boolean): Boolean =

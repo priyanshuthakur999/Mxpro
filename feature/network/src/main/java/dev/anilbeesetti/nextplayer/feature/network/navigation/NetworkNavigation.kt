@@ -1,10 +1,10 @@
 package dev.anilbeesetti.nextplayer.feature.network.navigation
 
 import android.net.Uri
-import androidx.compose.animation.scaleIn
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.SideEffect
 import androidx.navigation3.runtime.EntryProviderScope
@@ -74,11 +74,12 @@ fun EntryProviderScope<NavKey>.addConnectionEntry(onNavigateUp: () -> Unit) {
             put(key = NavDisplay.TransitionKey) {
                 slideInVertically { it } togetherWith scaleOut(targetScale = 0.95f)
             }
+            // Going back is instant.
             put(key = NavDisplay.PopTransitionKey) {
-                scaleIn(initialScale = 0.95f) togetherWith slideOutVertically { it }
+                EnterTransition.None togetherWith ExitTransition.None
             }
             put(key = NavDisplay.PredictivePopTransitionKey) {
-                scaleIn(initialScale = 0.95f) togetherWith slideOutVertically { it }
+                EnterTransition.None togetherWith ExitTransition.None
             }
         },
     ) { key ->

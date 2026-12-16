@@ -64,6 +64,18 @@ fun Modifier.glassSurface(shape: Shape, rim: Color = Color.White): Modifier {
         .border(width = 1.dp, brush = rim, shape = shape)
 }
 
+/**
+ * Surface of the panel behind the bottom player controls: glass while Glass mode is on, so it
+ * switches with it like the navigation bar does, and a plain dark panel otherwise.
+ */
+@Composable
+fun Modifier.controlsPanelSurface(shape: Shape): Modifier =
+    if (StyleState.glassMode) {
+        glassSurface(shape = shape)
+    } else {
+        clip(shape).background(color = Color.Black.copy(alpha = 0.5f), shape = shape)
+    }
+
 /** Nearly clear body, a soft top sheen and light catching opposite edges. */
 private fun Modifier.liquidGlassSurface(shape: Shape, rim: Color, intensity: Float): Modifier = this
     .clip(shape)

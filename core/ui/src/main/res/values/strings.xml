@@ -586,6 +586,9 @@
     <string name="gesture_indicator_default">Default</string>
     <string name="gesture_indicator_pill">Pill</string>
     <string name="gesture_indicator_ring">Ring</string>
+    <string name="gesture_indicator_steps">Steps</string>
+    <string name="gesture_indicator_minimal_text">Minimal number</string>
+    <string name="gesture_indicator_minimal_bar">Minimal line</string>
     <string name="ambient_glow">Ambient glow</string>
     <string name="ambient_glow_desc">Soft light from the video\'s colors in the dark space around it. Works with videos stored on this device</string>
     <string name="style_home">Home screen</string>
@@ -616,6 +619,10 @@
     <string name="glass_mode_desc">Frosted glass app surfaces, player controls and dialogs</string>
     <string name="style_nav_bar">Navigation bar</string>
     <string name="style_nav_bar_desc">Choose which buttons the bottom bar shows. The bar resizes to fit. Home and Style always stay.</string>
+    <string name="style_effects">Glass and effects</string>
+    <string name="style_player_look">Player look</string>
+    <string name="style_player_layout">Player layout</string>
+    <string name="style_player_arrange">Arrange controls</string>
     <string name="style_player_controls">Player controls</string>
     <string name="all_controls_on_top">All controls at the top</string>
     <string name="all_controls_on_top_desc">Moves every button above the video, with a collapse button at the end of the row.</string>
@@ -661,6 +668,9 @@
     <string name="credits_name" translatable="false">priyanshu thakur</string>
     <string name="credits_scan_to_pay">Scan to pay with any UPI app</string>
     <string name="credits_qr_description">UPI payment QR code</string>
+    <string name="controls_panel">Panel behind bottom controls</string>
+    <string name="controls_panel_short">Bottom panel</string>
+    <string name="controls_panel_desc">A rounded box around the seekbar and bottom buttons. It turns to glass when Glass mode is on.</string>
     <string name="minimal_mode">Minimal mode</string>
     <string name="minimal_mode_desc">Removes the panel behind the bottom player controls.</string>
     <string name="app_icon_neon">Neon</string>

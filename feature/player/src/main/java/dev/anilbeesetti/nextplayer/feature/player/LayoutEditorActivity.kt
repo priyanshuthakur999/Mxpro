@@ -231,6 +231,11 @@ private fun NudgePad(modifier: Modifier = Modifier) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            FilterChip(
+                selected = StyleState.controlsPanel,
+                onClick = { StyleState.applyControlsPanel(!StyleState.controlsPanel) },
+                label = { Text(text = stringResource(R.string.controls_panel_short)) },
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 NudgeSteps.forEach { value ->
                     FilterChip(
