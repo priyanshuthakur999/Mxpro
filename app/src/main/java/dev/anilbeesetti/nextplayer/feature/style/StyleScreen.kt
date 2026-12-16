@@ -61,6 +61,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.StyledSeekSlider
 import dev.anilbeesetti.nextplayer.core.ui.theme.ControlStyle
 import dev.anilbeesetti.nextplayer.core.ui.theme.FolderCardStyle
 import dev.anilbeesetti.nextplayer.core.ui.theme.GestureIndicatorStyle
+import dev.anilbeesetti.nextplayer.core.ui.theme.NavTab
 import dev.anilbeesetti.nextplayer.core.ui.theme.PlayerControl
 import dev.anilbeesetti.nextplayer.core.ui.theme.SeekbarStyle
 import dev.anilbeesetti.nextplayer.core.ui.theme.StyleFont
@@ -206,6 +207,9 @@ fun StyleScreen() {
                 checked = StyleState.matchFrameRate,
                 onCheckedChange = StyleState::applyMatchFrameRate,
             )
+
+            ListSectionTitle(text = stringResource(R.string.style_nav_bar))
+            NavBarSection()
 
             ListSectionTitle(text = stringResource(R.string.style_player_controls))
             PlayerControlsSection()
@@ -569,6 +573,31 @@ private fun GlassSection() {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun NavBarSection() {
+    Text(
+        text = stringResource(R.string.style_nav_bar_desc),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(bottom = 8.dp),
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        NavTab.entries.forEach { tab ->
+            val shown = tab !in StyleState.hiddenNavTabs
+            FilterChip(
+                selected = shown,
+                enabled = !tab.locked,
+                onClick = {
+                    StyleState.applyHiddenNavTabs(
+                        if (shown) StyleState.hiddenNavTabs + tab else StyleState.hiddenNavTabs - tab,
+                    )
+                },
+                label = { Text(text = stringResource(tab.labelRes)) },
             )
         }
     }

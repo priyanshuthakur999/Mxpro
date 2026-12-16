@@ -163,12 +163,18 @@ fun ControlsTopView(
         }
         val collapsed = StyleState.collapsibleControls && StyleState.controlsCollapsed &&
             !StyleState.layoutEditing
-        if (!overflowMenu && controlActions != null && movedControls.isNotEmpty() && !collapsed) {
+        if (!overflowMenu && controlActions != null && movedControls.isNotEmpty()) {
+            // The expander sits at the end of this row; collapsed, it stays as the only button.
             PlayerControlsRow(
-                controls = movedControls,
+                controls = if (collapsed) emptyList() else movedControls,
                 player = player,
                 actions = controlActions,
                 alignment = controlsAlignment,
+                trailing = if (StyleState.collapsibleControls) {
+                    { ControlsExpanderButton() }
+                } else {
+                    null
+                },
             )
         }
     }

@@ -614,6 +614,8 @@
     <string name="match_frame_rate_desc">Switch the display refresh rate to suit the video and reduce judder. Works only on supported screens; the screen may blink while switching.</string>
     <string name="glass_mode">Glass mode</string>
     <string name="glass_mode_desc">Frosted glass app surfaces, player controls and dialogs</string>
+    <string name="style_nav_bar">Navigation bar</string>
+    <string name="style_nav_bar_desc">Choose which buttons the bottom bar shows. The bar resizes to fit. Home and Style always stay.</string>
     <string name="style_player_controls">Player controls</string>
     <string name="style_player_controls_desc">Selected buttons move from the bottom bar to the top of the player.</string>
     <string name="control_lock">Lock</string>
@@ -624,6 +626,7 @@
     <string name="control_shuffle">Shuffle</string>
     <string name="control_speed">Speed</string>
     <string name="control_rotate">Rotate</string>
+    <string name="control_orientation_lock">Orientation lock</string>
     <string name="style_app_icon">App icon</string>
     <string name="style_app_icon_desc">Choose the launcher icon. Some launchers take a few seconds to update it.</string>
     <string name="app_icon_default">Default</string>

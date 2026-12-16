@@ -1,5 +1,10 @@
 package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 
+import androidx.compose.ui.res.stringResource
+import dev.anilbeesetti.nextplayer.core.ui.theme.StyleState
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +26,9 @@ import dev.anilbeesetti.nextplayer.core.ui.theme.PlayerControl
 import dev.anilbeesetti.nextplayer.feature.player.buttons.LoopButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSpeedButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButton
+import dev.anilbeesetti.nextplayer.feature.player.buttons.OrientationLockButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.RotateButton
+import dev.anilbeesetti.nextplayer.feature.player.buttons.SettingsButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.ShuffleButton
 import dev.anilbeesetti.nextplayer.feature.player.extensions.drawableRes
 
@@ -84,6 +91,10 @@ fun PlayerControlButton(
         )
 
         PlayerControl.ROTATE -> RotateButton()
+
+        PlayerControl.ORIENTATION_LOCK -> OrientationLockButton()
+
+        PlayerControl.SETTINGS -> SettingsButton()
     }
 }
 
@@ -95,6 +106,7 @@ fun PlayerControlsRow(
     actions: PlayerControlActions,
     alignment: Alignment.Horizontal,
     modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     if (isCustomControlLayout()) {
         // Wraps instead of scrolling: a scrolling row would clip buttons dragged out of it.
@@ -104,6 +116,7 @@ fun PlayerControlsRow(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             controls.forEach { MovablePlayerControl(it, player, actions) }
+            trailing?.invoke()
         }
         return
     }
@@ -115,6 +128,37 @@ fun PlayerControlsRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp, alignment = alignment),
     ) {
         controls.forEach { MovablePlayerControl(it, player, actions) }
+        trailing?.invoke()
+    }
+}
+
+/**
+ * True when the circle buttons moved to the top bar show the expander at their end, which then
+ * replaces the expander of the bottom bar.
+ */
+fun topRowHasExpander(isPipSupported: Boolean, isTv: Boolean, overflowMenu: Boolean): Boolean =
+    StyleState.collapsibleControls && !overflowMenu &&
+        availablePlayerControls(isPipSupported = isPipSupported, isTv = isTv)
+            .any { it in StyleState.topControls }
+
+/** Hides or shows the player's circle buttons. Points right when open, left when hidden. */
+@Composable
+fun ControlsExpanderButton(modifier: Modifier = Modifier) {
+    val collapsed = StyleState.controlsCollapsed && !StyleState.layoutEditing
+    PlayerButton(
+        modifier = modifier.movable("collapse"),
+        onClick = { StyleState.applyControlsCollapsed(!StyleState.controlsCollapsed) },
+    ) {
+        Icon(
+            imageVector = if (collapsed) {
+                Icons.AutoMirrored.Rounded.KeyboardArrowLeft
+            } else {
+                Icons.AutoMirrored.Rounded.KeyboardArrowRight
+            },
+            contentDescription = stringResource(
+                if (collapsed) R.string.show_controls else R.string.hide_controls,
+            ),
+        )
     }
 }
 

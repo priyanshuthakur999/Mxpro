@@ -38,6 +38,7 @@ import dev.anilbeesetti.nextplayer.core.data.repository.PlaylistRepository
 import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
+import dev.anilbeesetti.nextplayer.core.ui.theme.StyleState
 import dev.anilbeesetti.nextplayer.feature.player.extensions.OpenDocumentAtInitialUri
 import dev.anilbeesetti.nextplayer.feature.player.extensions.uriToSubtitleConfiguration
 import dev.anilbeesetti.nextplayer.feature.player.service.CustomCommands
@@ -178,6 +179,10 @@ class PlayerActivity : ComponentActivity() {
         val request = PlayerApi(intent)
         if (request.launchInBackground) setTheme(R.style.NextPlayer_Background)
         super.onCreate(savedInstanceState)
+        // Start in the locked orientation right away, so the screen does not flip after opening.
+        if (StyleState.lockedOrientation != StyleState.NO_ORIENTATION_LOCK) {
+            requestedOrientation = StyleState.lockedOrientation
+        }
         activityCreated = true
         playerApi = request
         if (request.launchInBackground && intent.data == null) {
@@ -633,7 +638,9 @@ class PlayerActivity : ComponentActivity() {
             lastPosition = C.TIME_UNSET
             lastMediaUri = null
             lastDecoder = null
-            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            requestedOrientation = StyleState.lockedOrientation
+                .takeIf { it != StyleState.NO_ORIENTATION_LOCK }
+                ?: ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             playInBackground = false
             backgroundLaunchAccepted = false
             isIntentNew = true

@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
@@ -83,6 +84,20 @@ enum class PlayerControl(@StringRes val labelRes: Int) {
     SHUFFLE(R.string.control_shuffle),
     SPEED(R.string.control_speed),
     ROTATE(R.string.control_rotate),
+    ORIENTATION_LOCK(R.string.control_orientation_lock),
+    SETTINGS(R.string.settings),
+}
+
+/**
+ * Buttons of the bottom navigation bar. Locked ones always stay: Home is the start destination and
+ * Style is the only place where the bar can be customised again.
+ */
+enum class NavTab(@StringRes val labelRes: Int, val locked: Boolean = false) {
+    HOME(R.string.home, locked = true),
+    PLAYLISTS(R.string.playlists),
+    NETWORK(R.string.network),
+    STYLE(R.string.style, locked = true),
+    MORE(R.string.more),
 }
 
 /**
@@ -116,6 +131,8 @@ object StyleState {
     private const val KEY_FOLDER_CARD_STYLE = "folder_card_style"
     private const val KEY_RESUME_CARD = "resume_card"
     private const val KEY_GESTURE_INDICATOR = "gesture_indicator_style"
+    private const val KEY_HIDDEN_NAV_TABS = "hidden_nav_tabs"
+    private const val KEY_LOCKED_ORIENTATION = "locked_orientation"
 
     private var prefs: SharedPreferences? = null
 
@@ -222,6 +239,17 @@ object StyleState {
     var gestureIndicatorStyle by mutableStateOf(GestureIndicatorStyle.DEFAULT)
         private set
 
+    /** Bottom bar buttons the user removed; the bar shrinks to the remaining ones. */
+    var hiddenNavTabs by mutableStateOf<Set<NavTab>>(emptySet())
+        private set
+
+    /**
+     * Screen orientation (an ActivityInfo.SCREEN_ORIENTATION_* value) the player keeps for every
+     * video while the orientation lock is on, or [NO_ORIENTATION_LOCK].
+     */
+    var lockedOrientation by mutableIntStateOf(NO_ORIENTATION_LOCK)
+        private set
+
     fun init(context: Context) {
         if (prefs != null) return
         val p = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -260,6 +288,11 @@ object StyleState {
         gestureIndicatorStyle = GestureIndicatorStyle.entries
             .firstOrNull { it.name == p.getString(KEY_GESTURE_INDICATOR, null) }
             ?: GestureIndicatorStyle.DEFAULT
+        hiddenNavTabs = (p.getString(KEY_HIDDEN_NAV_TABS, null) ?: "").split(',')
+            .mapNotNull { name -> runCatching { NavTab.valueOf(name) }.getOrNull() }
+            .filterNot { it.locked }
+            .toSet()
+        lockedOrientation = p.getInt(KEY_LOCKED_ORIENTATION, NO_ORIENTATION_LOCK)
         snapToGrid = p.getBoolean(KEY_SNAP_TO_GRID, true)
         compactTransport = p.getBoolean(KEY_COMPACT_TRANSPORT, false)
         controlOffsets = (p.getString(KEY_CONTROL_OFFSETS, null) ?: "").split('|')
@@ -415,7 +448,20 @@ object StyleState {
         prefs?.edit()?.putString(KEY_GESTURE_INDICATOR, value.name)?.apply()
     }
 
+    fun applyHiddenNavTabs(value: Set<NavTab>) {
+        val allowed = value.filterNot { it.locked }.toSet()
+        hiddenNavTabs = allowed
+        prefs?.edit()?.putString(KEY_HIDDEN_NAV_TABS, allowed.joinToString(",") { it.name })?.apply()
+    }
+
+    fun applyLockedOrientation(value: Int) {
+        lockedOrientation = value
+        prefs?.edit()?.putInt(KEY_LOCKED_ORIENTATION, value)?.apply()
+    }
+
     fun reset() {
+        applyLockedOrientation(NO_ORIENTATION_LOCK)
+        applyHiddenNavTabs(emptySet())
         applyGestureIndicatorStyle(GestureIndicatorStyle.DEFAULT)
         applyAmbientGlow(false)
         applyFolderCardStyle(FolderCardStyle.DEFAULT)
@@ -447,6 +493,7 @@ object StyleState {
     }
 
     const val NO_ACCENT = -1f
+    const val NO_ORIENTATION_LOCK = -2
     const val DEFAULT_GLASS_INTENSITY = 0.5f
     const val DEFAULT_APP_ICON = "default"
 }

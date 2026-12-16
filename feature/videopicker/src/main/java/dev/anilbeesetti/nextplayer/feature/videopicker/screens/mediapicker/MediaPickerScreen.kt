@@ -133,6 +133,7 @@ import dev.anilbeesetti.nextplayer.feature.videopicker.state.rememberSelectionMa
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.toSelectedFolder
 import dev.anilbeesetti.nextplayer.feature.videopicker.state.toSelectedVideo
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 @Composable
 fun MediaPickerScreen(viewModel: MediaPickerViewModel) {
@@ -445,7 +446,14 @@ internal fun MediaPickerScreenContent(
                 }
 
                 is DataState.Loading -> {
-                    CenterCircularProgressBar()
+                    // Local data arrives within a few frames; a spinner that flashes up during the
+                    // screen transition only looks like a glitch, so show it for slow loads only.
+                    var showSpinner by remember { mutableStateOf(value = false) }
+                    LaunchedEffect(Unit) {
+                        delay(timeMillis = 400)
+                        showSpinner = true
+                    }
+                    if (showSpinner) CenterCircularProgressBar()
                 }
 
                 is DataState.Success -> {

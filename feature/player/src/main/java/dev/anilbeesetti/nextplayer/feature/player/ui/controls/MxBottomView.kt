@@ -20,10 +20,6 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,7 +33,6 @@ import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
-import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.extensions.copy
 import dev.anilbeesetti.nextplayer.core.ui.theme.PlayerControl
 import dev.anilbeesetti.nextplayer.core.ui.theme.StyleState
@@ -51,8 +46,10 @@ private val MxQuickControls = listOf(
     PlayerControl.SPEED,
     PlayerControl.BACKGROUND_PLAY,
     PlayerControl.ROTATE,
+    PlayerControl.ORIENTATION_LOCK,
     PlayerControl.LOOP,
     PlayerControl.SHUFFLE,
+    PlayerControl.SETTINGS,
 )
 
 /** Row of labelled buttons under the title bar. */
@@ -70,23 +67,6 @@ fun MxQuickRow(
         it in availablePlayerControls(isPipSupported = actions.isPipSupported, isTv = false)
     }
     val content: @Composable () -> Unit = {
-        if (StyleState.collapsibleControls) {
-            PlayerButton(
-                modifier = Modifier.movable("collapse"),
-                onClick = { StyleState.applyControlsCollapsed(!StyleState.controlsCollapsed) },
-            ) {
-                Icon(
-                    imageVector = if (collapsed) {
-                        Icons.Rounded.KeyboardArrowDown
-                    } else {
-                        Icons.Rounded.KeyboardArrowUp
-                    },
-                    contentDescription = stringResource(
-                        if (collapsed) R.string.show_controls else R.string.hide_controls,
-                    ),
-                )
-            }
-        }
         if (!collapsed) {
             controls.forEach { control ->
                 Column(
@@ -106,6 +86,8 @@ fun MxQuickRow(
                 }
             }
         }
+        // At the end of the row, pointing left or right.
+        if (StyleState.collapsibleControls) ControlsExpanderButton()
     }
     val rowModifier = modifier
         .padding(horizontal = 16.dp)

@@ -1,5 +1,8 @@
 package dev.anilbeesetti.nextplayer
 
+import dev.anilbeesetti.nextplayer.settings.navigation.navigateToSettings
+import dev.anilbeesetti.nextplayer.feature.player.utils.EXTRA_OPEN_SETTINGS
+import androidx.activity.compose.BackHandler
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
@@ -90,7 +93,6 @@ import dev.anilbeesetti.nextplayer.navigation.TopLevelNavState
 import dev.anilbeesetti.nextplayer.navigation.mediaNavGraph
 import dev.anilbeesetti.nextplayer.navigation.moreNavGraph
 import dev.anilbeesetti.nextplayer.navigation.navigationTransition
-import dev.anilbeesetti.nextplayer.navigation.navigationTransitionModifier
 import dev.anilbeesetti.nextplayer.navigation.networkNavGraph
 import dev.anilbeesetti.nextplayer.navigation.openPlaylist
 import dev.anilbeesetti.nextplayer.navigation.playlistNavGraph
@@ -108,12 +110,24 @@ class MainActivity : FragmentActivity() {
     private val viewModel: MainViewModel by viewModel()
 
     private var pendingPlaylistId by mutableStateOf<Long?>(value = null)
+
+    // Set when the player opens the settings; Back then returns to the video.
+    private var pendingOpenSettings by mutableStateOf(value = false)
+    private var openedFromPlayer by mutableStateOf(value = false)
     private var darkSystemBars = false
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         pendingPlaylistId = PlaylistShortcut.playlistId(intent = intent)
+        readOpenSettingsRequest(intent)
+    }
+
+    private fun readOpenSettingsRequest(intent: Intent) {
+        if (intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) {
+            openedFromPlayer = true
+            pendingOpenSettings = true
+        }
     }
 
     @OptIn(ExperimentalPermissionsApi::class)
@@ -121,6 +135,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) {
             pendingPlaylistId = PlaylistShortcut.playlistId(intent = intent)
+            readOpenSettingsRequest(intent)
         }
         systemService.initialize(activity = this@MainActivity)
         mediaOperationsService.initialize(activity = this@MainActivity)
@@ -177,6 +192,13 @@ class MainActivity : FragmentActivity() {
                         }
                     }
 
+                    LaunchedEffect(key1 = pendingOpenSettings) {
+                        if (pendingOpenSettings) {
+                            navState.currentStack.navigateToSettings()
+                            pendingOpenSettings = false
+                        }
+                    }
+
                     val mediaStack = navState.backStacks.getValue(TopLevelDestination.MEDIA.route)
                     val playlistStack = navState.backStacks.getValue(
                         TopLevelDestination.PLAYLISTS.route,
@@ -223,19 +245,26 @@ class MainActivity : FragmentActivity() {
                             railPadding,
                         ) {
                             NavEntryDecorator<NavKey> { entry ->
-                                // Reserve rail space per entry without resizing the animated display.
-                                Box(
-                                    navState.navigationTransitionModifier(entry).thenIf(
-                                        navState.topLevelContentKeys.contains(entry.contentKey),
-                                    ) {
-                                        padding(start = railPadding)
-                                            .consumeWindowInsets(
-                                                WindowInsets.displayCutout.only(
-                                                    WindowInsetsSides.Start,
-                                                ),
-                                            )
-                                    },
-                                ) { entry.Content() }
+                                val isTopLevel = navState.topLevelContentKeys.contains(entry.contentKey)
+                                // Only the top-level screens sit above the bottom bar. Other screens
+                                // (a folder, say) must not inherit its padding while the bar slides
+                                // away, or their list would jump during the transition.
+                                CompositionLocalProvider(
+                                    LocalNavigationBottomPadding provides
+                                        if (isTopLevel) LocalNavigationBottomPadding.current else 0.dp,
+                                ) {
+                                    // Reserve rail space per entry without resizing the animated display.
+                                    Box(
+                                        Modifier.thenIf(isTopLevel) {
+                                            padding(start = railPadding)
+                                                .consumeWindowInsets(
+                                                    WindowInsets.displayCutout.only(
+                                                        WindowInsetsSides.Start,
+                                                    ),
+                                                )
+                                        },
+                                    ) { entry.Content() }
+                                }
                             }
                         }
                         CompositionLocalProvider(
@@ -277,6 +306,10 @@ class MainActivity : FragmentActivity() {
                                     )
                                 },
                             )
+                            // Settings opened from the player: Back goes straight back to the video.
+                            BackHandler(
+                                enabled = openedFromPlayer && navState.currentStack.size <= 2,
+                            ) { finish() }
                         }
                     }
                 }

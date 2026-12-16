@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.NavigateNext
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -56,11 +54,9 @@ import dev.anilbeesetti.nextplayer.core.ui.theme.StyleState
 import dev.anilbeesetti.nextplayer.core.ui.theme.glassSurface
 import dev.anilbeesetti.nextplayer.feature.player.buttons.NextButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayPauseButton
-import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSpeedButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButtonBlackAlpha
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PreviousButton
-import dev.anilbeesetti.nextplayer.feature.player.buttons.RotateButton
 import dev.anilbeesetti.nextplayer.feature.player.state.ChaptersState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
 import dev.anilbeesetti.nextplayer.feature.player.ui.preview.rememberPreviewPlayer
@@ -246,22 +242,15 @@ fun ControlsBottomView(
                             }
                         }
                     }
-                    if (StyleState.collapsibleControls) {
-                        PlayerButton(
-                            modifier = Modifier.movable("collapse"),
-                            onClick = { StyleState.applyControlsCollapsed(!StyleState.controlsCollapsed) },
-                        ) {
-                            Icon(
-                                imageVector = if (collapsed) {
-                                    Icons.Rounded.KeyboardArrowUp
-                                } else {
-                                    Icons.Rounded.KeyboardArrowDown
-                                },
-                                contentDescription = stringResource(
-                                    if (collapsed) R.string.show_controls else R.string.hide_controls,
-                                ),
-                            )
-                        }
+                    // With circle buttons in the top bar, the expander lives there instead.
+                    if (StyleState.collapsibleControls &&
+                        !topRowHasExpander(
+                            isPipSupported = isPipSupported,
+                            isTv = isTv,
+                            overflowMenu = false,
+                        )
+                    ) {
+                        ControlsExpanderButton()
                     }
                 }
                 Box(modifier = Modifier.movable("seekbar")) {

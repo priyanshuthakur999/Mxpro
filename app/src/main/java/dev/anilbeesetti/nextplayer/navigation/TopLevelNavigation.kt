@@ -1,18 +1,17 @@
 package dev.anilbeesetti.nextplayer.navigation
 
-import android.os.Build
-import android.view.RoundedCorner
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.Transition
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -43,7 +42,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FloatingActionButton
@@ -71,7 +69,6 @@ import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -79,7 +76,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -89,7 +85,6 @@ import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -105,7 +100,6 @@ import androidx.navigation3.runtime.rememberDecoratedNavEntries
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.scene.Scene
-import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabKey
@@ -114,6 +108,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.core.ui.theme.GlassBackdrop
+import dev.anilbeesetti.nextplayer.core.ui.theme.NavTab
 import dev.anilbeesetti.nextplayer.core.ui.theme.StyleState
 import dev.anilbeesetti.nextplayer.core.ui.theme.glassSurface
 import dev.anilbeesetti.nextplayer.core.ui.theme.isLiquidRefractionSupported
@@ -134,35 +129,41 @@ enum class TopLevelDestination(
     val route: NavKey,
     val icon: ImageVector,
     @StringRes val labelRes: Int,
+    val navTab: NavTab,
     val fabKey: String? = null,
 ) {
     MEDIA(
         MediaPickerRoute(),
         NextIcons.Home,
         R.string.home,
+        NavTab.HOME,
         TopLevelFabKey.MEDIA,
     ),
     PLAYLISTS(
         PlaylistListRoute,
         NextIcons.Playlist,
         R.string.playlists,
+        NavTab.PLAYLISTS,
         TopLevelFabKey.PLAYLISTS,
     ),
     NETWORK(
         NetworkRoute,
         NextIcons.Network,
         R.string.network,
+        NavTab.NETWORK,
         TopLevelFabKey.NETWORK,
     ),
     STYLE(
         StyleRoute,
         NextIcons.Appearance,
         R.string.style,
+        NavTab.STYLE,
     ),
     MORE(
         MoreRoute,
         NextIcons.More,
         R.string.more,
+        NavTab.MORE,
         TopLevelFabKey.MORE,
     ),
 }
@@ -205,6 +206,10 @@ class TopLevelNavState(
 ) {
     var selectedIndex by selectedIndexState
         private set
+
+    /** Destinations shown in the bar / rail; the ones the user removed in Style are left out. */
+    val visibleDestinations: List<TopLevelDestination>
+        get() = destinations.filter { it.navTab !in StyleState.hiddenNavTabs }
 
     private val startRoute: NavKey get() = destinations.first().route
 
@@ -273,28 +278,31 @@ fun TopLevelNavState.isNavigationBetweenTopLevelDestinations(
         contains(targetState.entries.lastOrNull()?.contentKey)
 }
 
-// Push is a quick decelerating slide (fast start, soft landing); pop is a touch shorter.
-private const val PUSH_DURATION_MILLIS = 300
-private const val POP_DURATION_MILLIS = 250
-private val PushEasing = CubicBezierEasing(
-    0.22f,
-    1f,
-    0.36f,
-    1f,
-)
-private val PopEasing = CubicBezierEasing(
-    0.32f,
-    0.72f,
+// Opening a folder behaves like MX Player: the new screen fades in over the old one with a tiny
+// drift, no dimming and no big slide. The old screen stays opaque underneath, so nothing dips or
+// shows through while the new list is still loading its first frame.
+private const val ENTER_DURATION_MILLIS = 200
+private const val ENTER_DELAY_MILLIS = 30
+private const val POP_EXIT_DURATION_MILLIS = 160
+private const val PREDICTIVE_DURATION_MILLIS = 250
+private const val DRIFT_DIVISOR = 14
+private const val PREDICTIVE_PARALLAX_FRACTION = 0.25f
+private const val TAB_FADE_MILLIS = 120
+private val EnterEasing = CubicBezierEasing(
+    0.2f,
+    0f,
     0f,
     1f,
 )
-private const val PARALLAX_DIVISOR = 4
-private const val PREDICTIVE_PARALLAX_FRACTION = 0.25f
-private const val MAX_SCRIM_ALPHA = 0.18f
-private const val TAB_FADE_MILLIS = 120
+private val PopEasing = CubicBezierEasing(
+    0.3f,
+    0f,
+    0.8f,
+    0.15f,
+)
 
 // Quick Back can select the pop spec while the animated scenes still describe the push.
-// Keep the direction tied to those scenes so the slide can reverse smoothly.
+// Keep the direction tied to those scenes so the transition can reverse smoothly.
 private fun Scene<NavKey>.isPoppingTo(targetState: Scene<NavKey>): Boolean = previousEntries.any {
     it.contentKey == targetState.entries.lastOrNull()?.contentKey
 }
@@ -323,11 +331,10 @@ internal fun TopLevelNavState.navigationTransition(
             )
     }
 
-    val isPop = initialState.isPoppingTo(targetState)
     // Predictive back seeks this transition with the gesture progress, so keep it linear to track
     // the finger.
     if (isPredictive) {
-        val spec = tween<IntOffset>(durationMillis = POP_DURATION_MILLIS, easing = LinearEasing)
+        val spec = tween<IntOffset>(durationMillis = PREDICTIVE_DURATION_MILLIS, easing = LinearEasing)
         return slideInHorizontally(
             initialOffsetX = { -(it * PREDICTIVE_PARALLAX_FRACTION).toInt() },
             animationSpec = spec,
@@ -337,86 +344,37 @@ internal fun TopLevelNavState.navigationTransition(
         )
     }
 
-    // The new screen slides over the old one while the old one drifts back a quarter of the width
-    // (parallax). Both screens are opaque, so no fades are needed and nothing shows through.
-    val duration = if (isPop) POP_DURATION_MILLIS else PUSH_DURATION_MILLIS
-    val easing = if (isPop) PopEasing else PushEasing
-    val slideSpec = tween<IntOffset>(durationMillis = duration, easing = easing)
-    return if (isPop) {
-        slideInHorizontally(slideSpec) { -it / PARALLAX_DIVISOR } togetherWith
-            slideOutHorizontally(slideSpec) { it }
+    return if (initialState.isPoppingTo(targetState)) {
+        // The screen on top fades away and drifts out, uncovering the one below.
+        EnterTransition.None togetherWith (
+            fadeOut(
+                animationSpec = tween(
+                    durationMillis = POP_EXIT_DURATION_MILLIS,
+                    easing = LinearEasing,
+                ),
+            ) + slideOutHorizontally(
+                animationSpec = tween<IntOffset>(
+                    durationMillis = POP_EXIT_DURATION_MILLIS,
+                    easing = PopEasing,
+                ),
+            ) { it / DRIFT_DIVISOR }
+            )
     } else {
-        slideInHorizontally(slideSpec) { it } togetherWith
-            slideOutHorizontally(slideSpec) { -it / PARALLAX_DIVISOR }
-    }
-}
-
-/**
- * Matches the system activity transition: dims the screen underneath a push or pop and clips the
- * screen on top to the display's rounded corners, when the system reports them.
- */
-@Composable
-internal fun TopLevelNavState.navigationTransitionModifier(entry: NavEntry<NavKey>): Modifier {
-    val visibility = LocalNavAnimatedContentScope.current.transition
-
-    @Suppress("UNCHECKED_CAST")
-    val scenes = visibility.parentTransition as? Transition<Scene<NavKey>> ?: return Modifier
-    val initialState = scenes.currentState
-    val targetState = scenes.targetState
-    val isPop = initialState.isPoppingTo(targetState)
-    val scrimAlpha = visibility.animateFloat(
-        transitionSpec = {
-            tween(
-                durationMillis = if (isPop) POP_DURATION_MILLIS else PUSH_DURATION_MILLIS,
-                easing = LinearEasing,
-            )
-        },
-        label = "navigation_scrim",
-    ) { if (it == EnterExitState.Visible) 0f else MAX_SCRIM_ALPHA }
-    val cornerShape = rememberDisplayCornerShape()
-
-    if (initialState == targetState ||
-        isNavigationBetweenTopLevelDestinations(
-            initialState,
-            targetState,
-        )
-    ) {
-        return Modifier
-    }
-    val bottomScene = if (isPop) targetState else initialState
-    return if (entry.contentKey == bottomScene.entries.lastOrNull()?.contentKey) {
-        Modifier.drawWithContent {
-            drawContent()
-            drawRect(
-                color = Color.Black,
-                alpha = scrimAlpha.value,
-            )
-        }
-    } else {
-        Modifier.thenIf(cornerShape != null) { clip(cornerShape!!) }
-    }
-}
-
-@Composable
-private fun rememberDisplayCornerShape(): Shape? {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
-    val insets = LocalView.current.rootWindowInsets ?: return null
-    return remember(insets) {
-        fun radius(position: Int) = insets.getRoundedCorner(position)?.radius?.toFloat() ?: 0f
-        val topLeft = radius(RoundedCorner.POSITION_TOP_LEFT)
-        val topRight = radius(RoundedCorner.POSITION_TOP_RIGHT)
-        val bottomRight = radius(RoundedCorner.POSITION_BOTTOM_RIGHT)
-        val bottomLeft = radius(RoundedCorner.POSITION_BOTTOM_LEFT)
-        if (topLeft + topRight + bottomRight + bottomLeft == 0f) {
-            null
-        } else {
-            AbsoluteRoundedCornerShape(
-                topLeft = topLeft,
-                topRight = topRight,
-                bottomRight = bottomRight,
-                bottomLeft = bottomLeft,
-            )
-        }
+        // A short delay lets the new screen's first content land before it becomes visible.
+        (
+            fadeIn(
+                animationSpec = tween(
+                    durationMillis = ENTER_DURATION_MILLIS,
+                    delayMillis = ENTER_DELAY_MILLIS,
+                    easing = LinearOutSlowInEasing,
+                ),
+            ) + slideInHorizontally(
+                animationSpec = tween<IntOffset>(
+                    durationMillis = ENTER_DURATION_MILLIS,
+                    easing = EnterEasing,
+                ),
+            ) { it / DRIFT_DIVISOR }
+            ) togetherWith ExitTransition.None
     }
 }
 
@@ -459,7 +417,7 @@ fun NextNavigationBar(
         ) {
             if (!showFabOnly) {
                 NavigationView(
-                    destinations = state.destinations,
+                    destinations = state.visibleDestinations,
                     isSelected = { it.route == state.topLevelRoute },
                     onDestinationClick = { state.switchTo(it.route) },
                 )
@@ -579,6 +537,9 @@ fun NavigationView(
     val currentDestinations by rememberUpdatedState(destinations)
     val currentOnClick by rememberUpdatedState(onDestinationClick)
 
+    // Buttons can be removed in Style: forget the positions of buttons that no longer exist.
+    LaunchedEffect(destinations.size) { itemBounds.keys.retainAll { it < destinations.size } }
+
     val pillBounds = itemBounds[selectedIndex]
     val targetLeft = pillBounds?.let { selected ->
         val x = dragX ?: return@let selected.left
@@ -610,7 +571,11 @@ fun NavigationView(
         label = "nav_pill_scale",
     )
 
-    Box(modifier = modifier) {
+    Box(
+        modifier = modifier.animateContentSize(
+            animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
+        ),
+    ) {
         // Separate layer, so the zoomed pill is not clipped by the bar.
         Box(
             modifier = Modifier
@@ -750,7 +715,7 @@ fun NextNavigationRail(state: TopLevelNavState, modifier: Modifier = Modifier) {
                 Alignment.CenterVertically,
             ),
         ) {
-            state.destinations.forEach { dest ->
+            state.visibleDestinations.forEach { dest ->
                 val selected = state.topLevelRoute == dest.route
                 Box(
                     Modifier
