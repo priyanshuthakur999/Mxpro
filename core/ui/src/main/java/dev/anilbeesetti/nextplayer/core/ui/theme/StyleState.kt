@@ -84,7 +84,6 @@ enum class PlayerControl(@StringRes val labelRes: Int) {
     SHUFFLE(R.string.control_shuffle),
     SPEED(R.string.control_speed),
     ROTATE(R.string.control_rotate),
-    ORIENTATION_LOCK(R.string.control_orientation_lock),
     SETTINGS(R.string.settings),
 }
 
@@ -125,6 +124,7 @@ object StyleState {
     private const val KEY_MINIMAL_MODE = "minimal_mode"
     private const val KEY_SNAP_TO_GRID = "snap_to_grid"
     private const val KEY_COMPACT_TRANSPORT = "compact_transport"
+    private const val KEY_LAYOUT_V2 = "layout_v2"
     private const val KEY_CONTROL_OFFSETS = "control_offsets"
     private const val KEY_MATCH_FRAME_RATE = "match_frame_rate"
     private const val KEY_AMBIENT_GLOW = "ambient_glow"
@@ -292,7 +292,8 @@ object StyleState {
             .mapNotNull { name -> runCatching { NavTab.valueOf(name) }.getOrNull() }
             .filterNot { it.locked }
             .toSet()
-        lockedOrientation = p.getInt(KEY_LOCKED_ORIENTATION, NO_ORIENTATION_LOCK)
+        // The orientation lock button was removed, so a saved lock must not stay on.
+        lockedOrientation = NO_ORIENTATION_LOCK
         snapToGrid = p.getBoolean(KEY_SNAP_TO_GRID, true)
         compactTransport = p.getBoolean(KEY_COMPACT_TRANSPORT, false)
         controlOffsets = (p.getString(KEY_CONTROL_OFFSETS, null) ?: "").split('|')
@@ -303,6 +304,12 @@ object StyleState {
                 if (x != null && y != null) parts[0] to Offset(x, y) else null
             }
             .toMap()
+        if (!p.getBoolean(KEY_LAYOUT_V2, false)) {
+            if (topControls.isNotEmpty()) applyTopControls(topControls + PlayerControl.SETTINGS)
+            applyCompactTransport(false)
+            applyControlOffsets(controlOffsets - "collapse")
+            p.edit().putBoolean(KEY_LAYOUT_V2, true).apply()
+        }
     }
 
     fun applyPalette(id: String) {
@@ -459,7 +466,16 @@ object StyleState {
         prefs?.edit()?.putInt(KEY_LOCKED_ORIENTATION, value)?.apply()
     }
 
+    /** Clockwise turn of the video picture only, in degrees. Not saved. */
+    var videoRotation by mutableIntStateOf(0)
+        private set
+
+    fun applyVideoRotation(value: Int) {
+        videoRotation = value % 360
+    }
+
     fun reset() {
+        applyVideoRotation(0)
         applyLockedOrientation(NO_ORIENTATION_LOCK)
         applyHiddenNavTabs(emptySet())
         applyGestureIndicatorStyle(GestureIndicatorStyle.DEFAULT)

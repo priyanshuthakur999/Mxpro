@@ -1,5 +1,10 @@
 package dev.anilbeesetti.nextplayer.feature.style
 
+import dev.anilbeesetti.nextplayer.feature.player.LayoutEditorActivity
+import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
+import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -72,12 +77,19 @@ import dev.anilbeesetti.nextplayer.core.ui.theme.glassSurface
 import dev.anilbeesetti.nextplayer.core.ui.theme.supportsWindowBlur
 
 @Composable
-fun StyleScreen() {
+fun StyleScreen(onNavigateUp: (() -> Unit)? = null) {
     Scaffold(
         topBar = {
             NextTopAppBar(
                 title = stringResource(R.string.style),
                 fontWeight = FontWeight.Bold,
+                navigationIcon = {
+                    if (onNavigateUp != null) {
+                        IconButton(onClick = onNavigateUp) {
+                            Icon(imageVector = NextIcons.ArrowBack, contentDescription = null)
+                        }
+                    }
+                },
             )
         },
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -232,12 +244,10 @@ fun StyleScreen() {
                 checked = StyleState.snapToGrid,
                 onCheckedChange = StyleState::applySnapToGrid,
             )
-            SwitchRow(
-                title = stringResource(R.string.move_controls),
-                description = stringResource(R.string.move_controls_desc),
-                checked = StyleState.layoutEditing,
-                onCheckedChange = StyleState::applyLayoutEditing,
-            )
+            val context = LocalContext.current
+            TextButton(onClick = { context.startActivity(Intent(context, LayoutEditorActivity::class.java)) }) {
+                Text(text = stringResource(R.string.move_controls))
+            }
             if (StyleState.controlOffsets.isNotEmpty()) {
                 TextButton(onClick = { StyleState.applyControlOffsets(emptyMap()) }) {
                     Text(text = stringResource(R.string.reset_positions))

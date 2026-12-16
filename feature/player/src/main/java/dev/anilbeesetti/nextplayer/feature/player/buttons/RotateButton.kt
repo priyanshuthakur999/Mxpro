@@ -9,15 +9,18 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.anilbeesetti.nextplayer.core.ui.R
-import dev.anilbeesetti.nextplayer.feature.player.state.rememberRotationState
+import dev.anilbeesetti.nextplayer.core.ui.theme.StyleState
+import dev.anilbeesetti.nextplayer.feature.player.LocalControlsVisibilityState
 
 @Composable
 fun RotateButton(modifier: Modifier = Modifier) {
-    val rotationState = rememberRotationState()
+    val controlsVisibilityState = LocalControlsVisibilityState.current
     PlayerButton(
         modifier = modifier,
-        enabled = rotationState != null,
-        onClick = { rotationState?.rotate() },
+        onClick = {
+            StyleState.applyVideoRotation(StyleState.videoRotation + 90)
+            controlsVisibilityState?.showControls()
+        },
         containerColor = PlayerButtonBlackAlpha,
         contentPadding = PaddingValues(8.dp),
     ) {

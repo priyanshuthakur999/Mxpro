@@ -381,11 +381,19 @@ class MediaPickerViewModel(
 
     private fun deleteSelectedItems(selectedItems: Set<SelectionItem>, permanently: Boolean) {
         viewModelScope.launch {
-            val videoUris = selectedItems.toVideoUris()
-            mediaOperationsService.deleteMedia(
-                uris = videoUris,
-                permanently = permanently,
-            )
+            // Selected videos already carry their uri, so a failed lookup cannot drop them.
+            val videoUris = (
+                selectedItems.filterIsInstance<SelectionItem.Video>().map { it.uriString.toUri() } +
+                    selectedItems.filterIsInstance<SelectionItem.Folder>().toSet<SelectionItem>().toVideoUris()
+                ).distinct()
+            val deleted = videoUris.isNotEmpty() &&
+                mediaOperationsService.deleteMedia(uris = videoUris, permanently = permanently)
+            if (!deleted) {
+                systemService.showToast(
+                    systemService.getString(R.string.delete_failed),
+                    android.widget.Toast.LENGTH_SHORT,
+                )
+            }
         }
     }
 

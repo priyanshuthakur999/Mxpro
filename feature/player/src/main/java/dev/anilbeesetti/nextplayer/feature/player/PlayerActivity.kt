@@ -179,6 +179,8 @@ class PlayerActivity : ComponentActivity() {
         val request = PlayerApi(intent)
         if (request.launchInBackground) setTheme(R.style.NextPlayer_Background)
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) StyleState.applyVideoRotation(0)
+        StyleState.applyLayoutEditing(false)
         // Start in the locked orientation right away, so the screen does not flip after opening.
         if (StyleState.lockedOrientation != StyleState.NO_ORIENTATION_LOCK) {
             requestedOrientation = StyleState.lockedOrientation

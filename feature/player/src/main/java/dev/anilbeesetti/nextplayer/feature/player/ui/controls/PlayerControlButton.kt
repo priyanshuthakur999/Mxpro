@@ -5,14 +5,11 @@ import dev.anilbeesetti.nextplayer.core.ui.theme.StyleState
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.Icons
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -26,7 +23,6 @@ import dev.anilbeesetti.nextplayer.core.ui.theme.PlayerControl
 import dev.anilbeesetti.nextplayer.feature.player.buttons.LoopButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlaybackSpeedButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.PlayerButton
-import dev.anilbeesetti.nextplayer.feature.player.buttons.OrientationLockButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.RotateButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.SettingsButton
 import dev.anilbeesetti.nextplayer.feature.player.buttons.ShuffleButton
@@ -92,8 +88,6 @@ fun PlayerControlButton(
 
         PlayerControl.ROTATE -> RotateButton()
 
-        PlayerControl.ORIENTATION_LOCK -> OrientationLockButton()
-
         PlayerControl.SETTINGS -> SettingsButton()
     }
 }
@@ -108,24 +102,11 @@ fun PlayerControlsRow(
     modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    if (isCustomControlLayout()) {
-        // Wraps instead of scrolling: a scrolling row would clip buttons dragged out of it.
-        FlowRow(
-            modifier = modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, alignment = alignment),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            controls.forEach { MovablePlayerControl(it, player, actions) }
-            trailing?.invoke()
-        }
-        return
-    }
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .horizontalScroll(state = rememberScrollState()),
-        verticalAlignment = Alignment.CenterVertically,
+    // Wraps to a second line so buttons never overlap or get cut off.
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp, alignment = alignment),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         controls.forEach { MovablePlayerControl(it, player, actions) }
         trailing?.invoke()

@@ -1,5 +1,9 @@
 package dev.anilbeesetti.nextplayer.feature.player
 
+import dev.anilbeesetti.nextplayer.core.ui.theme.StyleState
+import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layout
 import android.graphics.Rect
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
@@ -44,6 +48,8 @@ fun PlayerContentFrame(
     displayAspectRatio: Float? = null,
 ) {
     val presentationState = rememberPresentationState(player = player)
+    val rotation = StyleState.videoRotation
+    val sideways = rotation % 180 != 0
     val videoModifier = Modifier
         .resizeWithContentScale(
             contentScale = videoZoomAndContentScaleState.videoContentScale
@@ -59,7 +65,7 @@ fun PlayerContentFrame(
                     },
                     height = with(LocalDensity.current) { size.height.toDp().value },
                 )
-            },
+            }?.let { if (sideways) it.copy(width = it.height, height = it.width) else it },
         )
         .graphicsLayer {
             scaleX = videoZoomAndContentScaleState.zoom
@@ -71,7 +77,8 @@ fun PlayerContentFrame(
         if (videoVisible) {
             PlayerSurface(
                 player = player,
-                surfaceType = SURFACE_TYPE_SURFACE_VIEW,
+                // A SurfaceView cannot be rotated, so a turned video is drawn on a TextureView.
+                surfaceType = if (rotation == 0) SURFACE_TYPE_SURFACE_VIEW else SURFACE_TYPE_TEXTURE_VIEW,
                 modifier = videoModifier
                     .onGloballyPositioned {
                         val bounds = it.boundsInWindow()
@@ -82,7 +89,8 @@ fun PlayerContentFrame(
                             bounds.bottom.toInt(),
                         )
                         pictureInPictureState.setVideoViewRect(rect)
-                    },
+                    }
+                    .rotateContent(rotation),
             )
         }
 
@@ -108,6 +116,25 @@ fun PlayerContentFrame(
 
         if (videoVisible && presentationState.coverSurface) {
             ShutterView()
+        }
+    }
+}
+
+/** Turns only this content by [degrees], swapping its width and height when it lies sideways. */
+private fun Modifier.rotateContent(degrees: Int): Modifier = if (degrees == 0) {
+    this
+} else {
+    layout { measurable, constraints ->
+        val width = constraints.maxWidth
+        val height = constraints.maxHeight
+        val sideways = degrees % 180 != 0
+        val placeable = measurable.measure(
+            Constraints.fixed(if (sideways) height else width, if (sideways) width else height),
+        )
+        layout(width, height) {
+            placeable.placeWithLayer((width - placeable.width) / 2, (height - placeable.height) / 2) {
+                rotationZ = degrees.toFloat()
+            }
         }
     }
 }

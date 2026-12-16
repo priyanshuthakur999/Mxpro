@@ -95,6 +95,27 @@ internal fun TrashScreenContent(state: TrashUiState, onAction: (TrashAction) -> 
                     }
                 },
                 actions = {
+                    val videos = state.videos.result.orEmpty()
+                    if (videos.isNotEmpty()) {
+                        val allSelected = selectionManager.selectionItems.size == videos.size
+                        FilledTonalIconButton(
+                            onClick = {
+                                if (allSelected) {
+                                    selectionManager.clearSelection()
+                                } else {
+                                    videos.forEach { selectionManager.selectVideo(it) }
+                                }
+                            },
+                            modifier = Modifier.tvFocusRing(),
+                        ) {
+                            Icon(
+                                imageVector = if (allSelected) NextIcons.DeselectAll else NextIcons.SelectAll,
+                                contentDescription = stringResource(
+                                    if (allSelected) R.string.deselect_all else R.string.select_all,
+                                ),
+                            )
+                        }
+                    }
                     if (selectionManager.isInSelectionMode &&
                         selectionManager.selectionItems.isNotEmpty()
                     ) {
@@ -105,10 +126,15 @@ internal fun TrashScreenContent(state: TrashUiState, onAction: (TrashAction) -> 
                             },
                             modifier = Modifier.tvFocusRing(),
                         ) { Text(text = stringResource(R.string.restore)) }
-                        TextButton(
+                        FilledTonalIconButton(
                             onClick = { showDeleteConfirmation = true },
                             modifier = Modifier.tvFocusRing(),
-                        ) { Text(text = stringResource(R.string.delete)) }
+                        ) {
+                            Icon(
+                                imageVector = NextIcons.Delete,
+                                contentDescription = stringResource(R.string.delete),
+                            )
+                        }
                     }
                 },
             )

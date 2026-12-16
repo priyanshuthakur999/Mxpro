@@ -1221,6 +1221,12 @@ private fun SelectionActionsSheet(
                         focusRequester(focusRequester = firstActionFocusRequester)
                     },
                     isTv = isTv,
+                    imageVector = NextIcons.Delete,
+                    title = stringResource(id = R.string.delete),
+                    onClick = onDeleteAction,
+                )
+                SelectionAction(
+                    isTv = isTv,
                     imageVector = NextIcons.Play,
                     title = stringResource(R.string.play),
                     onClick = onPlayAction,
@@ -1273,12 +1279,6 @@ private fun SelectionActionsSheet(
                         onClick = onHideAction,
                     )
                 }
-                SelectionAction(
-                    isTv = isTv,
-                    imageVector = NextIcons.Delete,
-                    title = stringResource(id = R.string.delete),
-                    onClick = onDeleteAction,
-                )
             }
         }
     }

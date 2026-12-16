@@ -676,7 +676,7 @@
     <string name="control_style_outline">Outline</string>
     <string name="thumbnail_corners">Thumbnail corners</string>
     <string name="move_controls">Move player controls</string>
-    <string name="move_controls_desc">Open a video, drag any control, then tap Done. Portrait and landscape are saved separately. Touch screens only.</string>
+    <string name="move_controls_desc">Drag controls on a separate screen. Portrait and landscape are saved separately.</string>
     <string name="reset_positions">Reset positions</string>
     <string name="collapsible_controls">Collapsible buttons</string>
     <string name="collapsible_controls_desc">Show an arrow in the player to hide or show the buttons</string>
@@ -690,4 +690,8 @@
     <string name="player_menu_playlist">Playlist</string>
     <string name="player_menu_audio">Audio track</string>
     <string name="player_menu_subtitles">Subtitles</string>
+    <string name="delete_failed">Nothing was deleted</string>
+    <string name="move_controls_hint">Drag any control to move it</string>
+    <string name="customization_name">Customisation</string>
+    <string name="customization_description">Themes, player layout and controls</string>
 </resources>

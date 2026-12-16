@@ -106,6 +106,7 @@ private fun SettingsScreenContent(onAction: (SettingsAction) -> Unit) {
 
 enum class Setting {
     APPEARANCE,
+    CUSTOMIZATION,
     MEDIA_LIBRARY,
     PLAYER,
     GESTURES,
@@ -126,6 +127,12 @@ private enum class SettingRow(
         descriptionResId = R.string.appearance_description,
         icon = NextIcons.Appearance,
         setting = Setting.APPEARANCE,
+    ),
+    CUSTOMIZATION(
+        titleResId = R.string.customization_name,
+        descriptionResId = R.string.customization_description,
+        icon = NextIcons.Style,
+        setting = Setting.CUSTOMIZATION,
     ),
     MEDIA_LIBRARY(
         titleResId = R.string.media_library,

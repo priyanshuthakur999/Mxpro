@@ -1,5 +1,7 @@
 package dev.anilbeesetti.nextplayer.navigation
 
+import dev.anilbeesetti.nextplayer.feature.style.StyleScreen
+import kotlinx.serialization.Serializable
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -28,12 +30,16 @@ import dev.anilbeesetti.nextplayer.settings.navigation.settingsEntry
 import dev.anilbeesetti.nextplayer.settings.navigation.subtitlePreferencesEntry
 import dev.anilbeesetti.nextplayer.settings.navigation.thumbnailPreferencesEntry
 
+@Serializable
+data object CustomizationRoute : NavKey
+
 fun EntryProviderScope<NavKey>.settingsNavGraph(backStack: NavBackStack<NavKey>) {
     settingsEntry(
         onNavigateUp = { backStack.removeLastIfNotRoot() },
         onItemClick = { setting ->
             when (setting) {
                 Setting.APPEARANCE -> backStack.navigateToAppearancePreferences()
+                Setting.CUSTOMIZATION -> backStack.add(CustomizationRoute)
                 Setting.MEDIA_LIBRARY -> backStack.navigateToMediaLibraryPreferencesScreen()
                 Setting.PLAYER -> backStack.navigateToPlayerPreferences()
                 Setting.GESTURES -> backStack.navigateToGesturePreferences()
@@ -44,6 +50,9 @@ fun EntryProviderScope<NavKey>.settingsNavGraph(backStack: NavBackStack<NavKey>)
             }
         },
     )
+    entry<CustomizationRoute> {
+        StyleScreen(onNavigateUp = { backStack.removeLastIfNotRoot() })
+    }
     appearancePreferencesEntry(
         onNavigateUp = { backStack.removeLastIfNotRoot() },
     )

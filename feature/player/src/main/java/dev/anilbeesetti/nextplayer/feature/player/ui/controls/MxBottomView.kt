@@ -46,7 +46,6 @@ private val MxQuickControls = listOf(
     PlayerControl.SPEED,
     PlayerControl.BACKGROUND_PLAY,
     PlayerControl.ROTATE,
-    PlayerControl.ORIENTATION_LOCK,
     PlayerControl.LOOP,
     PlayerControl.SHUFFLE,
     PlayerControl.SETTINGS,
