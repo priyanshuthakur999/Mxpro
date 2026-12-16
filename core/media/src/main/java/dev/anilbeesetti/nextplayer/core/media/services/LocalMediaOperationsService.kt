@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.core.media.services
 import android.Manifest
 import android.app.Activity
 import android.app.PendingIntent
+import android.app.RecoverableSecurityException
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -707,8 +708,29 @@ class LocalMediaOperationsService(private val context: Context) : MediaOperation
     }.getOrDefault(defaultValue = false)
 
     private suspend fun deleteMediaBelowR(uris: List<Uri>): Boolean = uris.map { uri ->
-        contentResolver.deleteMedia(uri = uri)
+        deleteMediaLegacy(uri = uri)
     }.all { it }
+
+    private suspend fun deleteMediaLegacy(uri: Uri): Boolean {
+        val firstAttempt = runCatching { contentResolver.delete(uri, null, null) > 0 }
+        val error = firstAttempt.exceptionOrNull() ?: return firstAttempt.getOrDefault(defaultValue = false)
+        if (error !is SecurityException) return false
+
+        val accessGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            (error as? RecoverableSecurityException)?.let {
+                requestMediaAccess(pendingIntent = it.userAction.actionIntent)
+            } == true
+        } else {
+            context.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
+                PackageManager.PERMISSION_GRANTED ||
+                storagePermissionLauncher?.launch(
+                    input = Manifest.permission.WRITE_EXTERNAL_STORAGE,
+                ) == true
+        }
+        return accessGranted && runCatching {
+            contentResolver.delete(uri, null, null) > 0
+        }.getOrDefault(defaultValue = false)
+    }
 
     @RequiresApi(Build.VERSION_CODES.R)
     private suspend fun renameMediaR(uri: Uri, to: String): Boolean =

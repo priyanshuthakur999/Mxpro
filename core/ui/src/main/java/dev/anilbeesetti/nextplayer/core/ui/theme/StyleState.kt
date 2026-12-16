@@ -122,7 +122,6 @@ object StyleState {
     private const val KEY_COLLAPSED = "controls_collapsed"
     private const val KEY_MX_LAYOUT = "mx_layout"
     private const val KEY_MINIMAL_MODE = "minimal_mode"
-    private const val KEY_SNAP_TO_GRID = "snap_to_grid"
     private const val KEY_COMPACT_TRANSPORT = "compact_transport"
     private const val KEY_LAYOUT_V2 = "layout_v2"
     private const val KEY_CONTROL_OFFSETS = "control_offsets"
@@ -210,8 +209,12 @@ object StyleState {
     var minimalMode by mutableStateOf(false)
         private set
 
-    /** Dragged player controls snap to a grid, so they line up easily. */
-    var snapToGrid by mutableStateOf(true)
+    /** Control picked in the layout editor, as an "orientation:control" key; the nudge buttons move it. */
+    var selectedControl by mutableStateOf<String?>(null)
+        private set
+
+    /** Latest nudge request from the layout editor; [ControlNudge.id] differs on every press. */
+    var controlNudge by mutableStateOf<ControlNudge?>(null)
         private set
 
     /** Clearer glass with bright edge highlights; only visible while [glassMode] is on. */
@@ -294,7 +297,6 @@ object StyleState {
             .toSet()
         // The orientation lock button was removed, so a saved lock must not stay on.
         lockedOrientation = NO_ORIENTATION_LOCK
-        snapToGrid = p.getBoolean(KEY_SNAP_TO_GRID, true)
         compactTransport = p.getBoolean(KEY_COMPACT_TRANSPORT, false)
         controlOffsets = (p.getString(KEY_CONTROL_OFFSETS, null) ?: "").split('|')
             .mapNotNull { entry ->
@@ -380,6 +382,10 @@ object StyleState {
 
     fun applyLayoutEditing(value: Boolean) {
         layoutEditing = value
+        if (!value) {
+            selectedControl = null
+            controlNudge = null
+        }
         prefs?.edit()?.putBoolean(KEY_LAYOUT_EDITING, value)?.apply()
     }
 
@@ -414,9 +420,19 @@ object StyleState {
         prefs?.edit()?.putBoolean(KEY_MINIMAL_MODE, value)?.apply()
     }
 
-    fun applySnapToGrid(value: Boolean) {
-        snapToGrid = value
-        prefs?.edit()?.putBoolean(KEY_SNAP_TO_GRID, value)?.apply()
+    fun applySelectedControl(key: String?) {
+        selectedControl = key
+    }
+
+    /** Moves the selected control by [dx] and [dy] pixels. */
+    fun applyControlNudge(dx: Float, dy: Float) {
+        val key = selectedControl ?: return
+        controlNudge = ControlNudge(id = (controlNudge?.id ?: 0L) + 1L, key = key, dx = dx, dy = dy)
+    }
+
+    /** Called by the control that handled [nudge], so it is not applied twice. */
+    fun consumeControlNudge(nudge: ControlNudge) {
+        if (controlNudge == nudge) controlNudge = null
     }
 
     fun applyLiquidGlass(value: Boolean) {
@@ -503,7 +519,6 @@ object StyleState {
         applyControlsCollapsed(false)
         applyMxLayout(false)
         applyMinimalMode(false)
-        applySnapToGrid(true)
         applyCompactTransport(false)
         applyControlOffsets(emptyMap())
     }
@@ -515,3 +530,6 @@ object StyleState {
 }
 
 enum class ControlStyle { DEFAULT, SOLID, OUTLINE }
+
+/** One pixel-step move request for the control with [key]. */
+data class ControlNudge(val id: Long, val key: String, val dx: Float, val dy: Float)

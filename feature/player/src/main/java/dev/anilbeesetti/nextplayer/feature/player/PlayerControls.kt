@@ -5,7 +5,6 @@ import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,8 +20,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -43,7 +40,6 @@ import dev.anilbeesetti.nextplayer.feature.player.state.seekAmountFormatted
 import dev.anilbeesetti.nextplayer.feature.player.state.seekToPositionFormated
 import dev.anilbeesetti.nextplayer.feature.player.ui.InfoView
 import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
-import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlGridSize
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsBottomView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsMiddleView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsTopView
@@ -106,22 +102,6 @@ fun PlayerControls(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
-        if (editing && StyleState.snapToGrid) {
-            Canvas(Modifier.matchParentSize()) {
-                val cell = ControlGridSize.toPx()
-                val color = Color.White.copy(alpha = 0.15f)
-                var x = cell
-                while (x < size.width) {
-                    drawLine(color, Offset(x, 0f), Offset(x, size.height))
-                    x += cell
-                }
-                var y = cell
-                while (y < size.height) {
-                    drawLine(color, Offset(0f, y), Offset(size.width, y))
-                    y += cell
-                }
-            }
-        }
         Column {
             AnimatedVisibility(
                 visible = editing || controlsVisibilityState.controlsVisible,

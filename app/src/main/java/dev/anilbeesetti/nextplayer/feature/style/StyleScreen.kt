@@ -238,12 +238,6 @@ fun StyleScreen(onNavigateUp: (() -> Unit)? = null) {
                 checked = StyleState.minimalMode,
                 onCheckedChange = StyleState::applyMinimalMode,
             )
-            SwitchRow(
-                title = stringResource(R.string.snap_to_grid),
-                description = stringResource(R.string.snap_to_grid_desc),
-                checked = StyleState.snapToGrid,
-                onCheckedChange = StyleState::applySnapToGrid,
-            )
             val context = LocalContext.current
             TextButton(onClick = { context.startActivity(Intent(context, LayoutEditorActivity::class.java)) }) {
                 Text(text = stringResource(R.string.move_controls))

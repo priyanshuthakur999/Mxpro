@@ -9,7 +9,6 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.annotation.OptIn
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,18 +17,33 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
@@ -42,7 +56,6 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.core.ui.theme.StyleState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberChaptersState
-import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlGridSize
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsBottomView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsMiddleView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsTopView
@@ -107,6 +120,8 @@ private fun LayoutEditor(preferences: PlayerPreferences, onRotate: () -> Unit, o
         ControlButtonsPosition.LEFT -> Alignment.Start
         ControlButtonsPosition.RIGHT -> Alignment.End
     }
+    // A selection belongs to one orientation, so it is dropped when the screen rotates.
+    LaunchedEffect(portrait) { StyleState.applySelectedControl(null) }
     val actions = PlayerControlActions(
         videoContentScale = VideoContentScale.BEST_FIT,
         isPipSupported = true,
@@ -123,22 +138,6 @@ private fun LayoutEditor(preferences: PlayerPreferences, onRotate: () -> Unit, o
         modifier = Modifier.fillMaxSize().background(Color.Black),
         contentAlignment = Alignment.Center,
     ) {
-        if (StyleState.snapToGrid) {
-            Canvas(Modifier.matchParentSize()) {
-                val cell = ControlGridSize.toPx()
-                val color = Color.White.copy(alpha = 0.15f)
-                var x = cell
-                while (x < size.width) {
-                    drawLine(color, Offset(x, 0f), Offset(x, size.height))
-                    x += cell
-                }
-                var y = cell
-                while (y < size.height) {
-                    drawLine(color, Offset(0f, y), Offset(size.width, y))
-                    y += cell
-                }
-            }
-        }
         Column {
             ControlsTopView(
                 title = stringResource(R.string.move_controls),
@@ -212,6 +211,56 @@ private fun LayoutEditor(preferences: PlayerPreferences, onRotate: () -> Unit, o
                     Text(text = stringResource(R.string.done))
                 }
             }
+            if (portrait) NudgePad()
         }
+        if (!portrait) NudgePad(modifier = Modifier.align(Alignment.CenterEnd).padding(end = 16.dp))
+    }
+}
+
+private val NudgeSteps = listOf(1, 5, 10)
+
+/** Moves the selected control by a fixed number of pixels per press. */
+@Composable
+private fun NudgePad(modifier: Modifier = Modifier) {
+    var step by rememberSaveable { mutableIntStateOf(NudgeSteps.first()) }
+    val enabled = StyleState.selectedControl != null
+    // Arrows always point the way the control moves, also in right-to-left languages.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Column(
+            modifier = modifier,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NudgeSteps.forEach { value ->
+                    FilterChip(
+                        selected = step == value,
+                        onClick = { step = value },
+                        label = { Text(text = stringResource(R.string.move_step_px, value)) },
+                    )
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                NudgeButton(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, R.string.move_control_left, enabled) {
+                    StyleState.applyControlNudge(dx = -step.toFloat(), dy = 0f)
+                }
+                NudgeButton(Icons.Rounded.KeyboardArrowUp, R.string.move_control_up, enabled) {
+                    StyleState.applyControlNudge(dx = 0f, dy = -step.toFloat())
+                }
+                NudgeButton(Icons.Rounded.KeyboardArrowDown, R.string.move_control_down, enabled) {
+                    StyleState.applyControlNudge(dx = 0f, dy = step.toFloat())
+                }
+                NudgeButton(Icons.AutoMirrored.Rounded.KeyboardArrowRight, R.string.move_control_right, enabled) {
+                    StyleState.applyControlNudge(dx = step.toFloat(), dy = 0f)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NudgeButton(icon: ImageVector, descriptionRes: Int, enabled: Boolean, onClick: () -> Unit) {
+    FilledTonalIconButton(onClick = onClick, enabled = enabled) {
+        Icon(imageVector = icon, contentDescription = stringResource(descriptionRes))
     }
 }

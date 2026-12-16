@@ -661,8 +661,6 @@
     <string name="credits_qr_description">UPI payment QR code</string>
     <string name="minimal_mode">Minimal mode</string>
     <string name="minimal_mode_desc">Removes the panel behind the bottom player controls.</string>
-    <string name="snap_to_grid">Snap to grid</string>
-    <string name="snap_to_grid_desc">Moved controls align to a grid, so lining them up is easy.</string>
     <string name="app_icon_neon">Neon</string>
     <string name="app_icon_reel">Film reel</string>
     <string name="app_icon_clapper">Clapper</string>
@@ -691,7 +689,12 @@
     <string name="player_menu_audio">Audio track</string>
     <string name="player_menu_subtitles">Subtitles</string>
     <string name="delete_failed">Nothing was deleted</string>
-    <string name="move_controls_hint">Drag any control to move it</string>
+    <string name="move_controls_hint">Drag a control, or tap it and use the arrows to move it pixel by pixel</string>
+    <string name="move_step_px">%1$d px</string>
+    <string name="move_control_left">Move left</string>
+    <string name="move_control_right">Move right</string>
+    <string name="move_control_up">Move up</string>
+    <string name="move_control_down">Move down</string>
     <string name="customization_name">Customisation</string>
     <string name="customization_description">Themes, player layout and controls</string>
 </resources>
