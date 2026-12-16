@@ -269,7 +269,6 @@ fun StyleScreen(onNavigateUp: (() -> Unit)? = null) {
             ListSectionTitle(text = stringResource(R.string.style_app_icon))
             AppIconSection()
 
-            val context = LocalContext.current
             OutlinedButton(
                 onClick = {
                     StyleState.reset()
