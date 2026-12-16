@@ -62,6 +62,7 @@ fun MediaPlayerScreen(viewModel: PlayerViewModel, player: Player?, api: PlayerAp
         state = state,
         onAction = viewModel::onAction,
         api = api,
+        loadFrameRate = viewModel::videoFrameRate,
     )
 }
 
@@ -72,6 +73,7 @@ internal fun MediaPlayerContent(
     state: PlayerUiState,
     onAction: (PlayerAction) -> Unit,
     api: PlayerApi? = null,
+    loadFrameRate: suspend (String) -> Float? = { null },
 ) {
     val playerPreferences = state.playerPreferences
     val isPreview = LocalInspectionMode.current
@@ -148,7 +150,7 @@ internal fun MediaPlayerContent(
             player = player,
             enabled = StyleState.matchFrameRate &&
                 pictureInPictureState?.isInPictureInPictureMode != true,
-            loadFrameRate = viewModel::videoFrameRate,
+            loadFrameRate = loadFrameRate,
         )
     }
     val errorState = rememberErrorState(player = player)
