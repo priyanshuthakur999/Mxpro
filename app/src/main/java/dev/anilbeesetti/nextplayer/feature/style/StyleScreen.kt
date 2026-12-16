@@ -1,6 +1,7 @@
 package dev.anilbeesetti.nextplayer.feature.style
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,6 +44,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -51,6 +54,7 @@ import dev.anilbeesetti.nextplayer.core.ui.components.ListSectionTitle
 import dev.anilbeesetti.nextplayer.core.ui.components.LocalNavigationBottomPadding
 import dev.anilbeesetti.nextplayer.core.ui.components.NextTopAppBar
 import dev.anilbeesetti.nextplayer.core.ui.components.StyledSeekSlider
+import dev.anilbeesetti.nextplayer.core.ui.theme.PlayerControl
 import dev.anilbeesetti.nextplayer.core.ui.theme.SeekbarStyle
 import dev.anilbeesetti.nextplayer.core.ui.theme.StyleFont
 import dev.anilbeesetti.nextplayer.core.ui.theme.StylePalette
@@ -134,8 +138,18 @@ fun StyleScreen() {
 
             GlassSection()
 
+            ListSectionTitle(text = stringResource(R.string.style_player_controls))
+            PlayerControlsSection()
+
+            ListSectionTitle(text = stringResource(R.string.style_app_icon))
+            AppIconSection()
+
+            val context = LocalContext.current
             OutlinedButton(
-                onClick = StyleState::reset,
+                onClick = {
+                    StyleState.reset()
+                    AppIconManager.apply(context, AppIcon.DEFAULT)
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 24.dp),
@@ -446,5 +460,93 @@ private fun GlassSection() {
                 modifier = Modifier.padding(top = 8.dp),
             )
         }
+    }
+}
+
+@Composable
+private fun PlayerControlsSection() {
+    Text(
+        text = stringResource(R.string.style_player_controls_desc),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(bottom = 8.dp),
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PlayerControl.entries.forEach { control ->
+            val onTop = control in StyleState.topControls
+            FilterChip(
+                selected = onTop,
+                onClick = {
+                    StyleState.applyTopControls(
+                        if (onTop) StyleState.topControls - control else StyleState.topControls + control,
+                    )
+                },
+                label = { Text(text = stringResource(control.labelRes)) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun AppIconSection() {
+    val context = LocalContext.current
+    Text(
+        text = stringResource(R.string.style_app_icon_desc),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(bottom = 8.dp),
+    )
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        AppIcon.entries.forEach { icon ->
+            AppIconOption(
+                icon = icon,
+                selected = StyleState.appIconKey == icon.key,
+                onClick = {
+                    StyleState.applyAppIconKey(icon.key)
+                    AppIconManager.apply(context, icon)
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun AppIconOption(icon: AppIcon, selected: Boolean, onClick: () -> Unit) {
+    val borderColor = if (selected) {
+        MaterialTheme.colorScheme.primary
+    } else {
+        MaterialTheme.colorScheme.outlineVariant
+    }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.width(76.dp),
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(64.dp)
+                .clip(CircleShape)
+                .background(colorResource(icon.backgroundRes))
+                .border(
+                    border = BorderStroke(if (selected) 3.dp else 1.dp, borderColor),
+                    shape = CircleShape,
+                )
+                .clickable(onClick = onClick),
+        ) {
+            Image(
+                painter = painterResource(icon.foregroundRes),
+                contentDescription = null,
+                modifier = Modifier.size(64.dp),
+            )
+        }
+        Text(
+            text = stringResource(icon.labelRes),
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            modifier = Modifier.padding(top = 4.dp),
+        )
     }
 }

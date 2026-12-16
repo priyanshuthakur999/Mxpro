@@ -3,6 +3,7 @@ package dev.anilbeesetti.nextplayer.feature.player.ui.controls
 import androidx.annotation.OptIn
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -16,6 +17,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.media3.common.Player
+import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
+import dev.anilbeesetti.nextplayer.core.ui.theme.StyleState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -44,6 +49,9 @@ fun ControlsTopView(
     modifier: Modifier = Modifier,
     title: String,
     videoDecoderMode: DecoderMode?,
+    player: Player? = null,
+    controlsAlignment: Alignment.Horizontal = Alignment.Start,
+    controlActions: PlayerControlActions? = null,
     onBackClick: () -> Unit = {},
     onDecoderClick: () -> Unit = {},
     onAudioClick: () -> Unit = {},
@@ -57,66 +65,88 @@ fun ControlsTopView(
     val decoderDescription = stringResource(R.string.select_decoders)
     // Add top spacing only when the system bars don't already provide it (e.g. on TV / landscape).
     val extraTopPadding = if (systemBarsPadding.calculateTopPadding() == 0.dp) 16.dp else 0.dp
-    Row(
+    val isTv = remember { LocalContext.current.isTelevision }
+    val movedControls = if (controlActions == null) {
+        emptyList()
+    } else {
+        availablePlayerControls(
+            isPipSupported = controlActions.isPipSupported,
+            isTv = isTv,
+        ).filter { it in StyleState.topControls }
+    }
+    Column(
         modifier = modifier
             .padding(systemBarsPadding.copy(bottom = 0.dp))
             .padding(horizontal = 16.dp)
             .padding(bottom = 16.dp)
-            .padding(top = extraTopPadding)
-            .focusProperties { onEnter = { firstControlFocusRequester.requestFocus() } }
-            .focusGroup(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(top = extraTopPadding),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        PlayerButton(onClick = onBackClick) {
-            Icon(
-                painter = painterResource(R.drawable.ic_arrow_left),
-                contentDescription = null,
-            )
-        }
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium.copy(lineBreak = LineBreak.Heading),
-            color = Color.White,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(weight = 1f),
-        )
-
         Row(
+            modifier = Modifier
+                .focusProperties { onEnter = { firstControlFocusRequester.requestFocus() } }
+                .focusGroup(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            PlayerButton(
-                modifier = Modifier
-                    .semantics { contentDescription = decoderDescription }
-                    .focusRequester(focusRequester = firstControlFocusRequester),
-                onClick = onDecoderClick,
+            PlayerButton(onClick = onBackClick) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_arrow_left),
+                    contentDescription = null,
+                )
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium.copy(lineBreak = LineBreak.Heading),
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(weight = 1f),
+            )
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(
-                    text = stringResource((videoDecoderMode ?: DecoderMode.HARDWARE).labelRes),
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                )
+                PlayerButton(
+                    modifier = Modifier
+                        .semantics { contentDescription = decoderDescription }
+                        .focusRequester(focusRequester = firstControlFocusRequester),
+                    onClick = onDecoderClick,
+                ) {
+                    Text(
+                        text = stringResource((videoDecoderMode ?: DecoderMode.HARDWARE).labelRes),
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                    )
+                }
+                PlayerButton(onClick = onPlaylistClick) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_playlist),
+                        contentDescription = null,
+                    )
+                }
+                PlayerButton(onClick = onAudioClick) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_audio_track),
+                        contentDescription = null,
+                    )
+                }
+                PlayerButton(onClick = onSubtitleClick) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_subtitle_track),
+                        contentDescription = null,
+                    )
+                }
             }
-            PlayerButton(onClick = onPlaylistClick) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_playlist),
-                    contentDescription = null,
-                )
-            }
-            PlayerButton(onClick = onAudioClick) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_audio_track),
-                    contentDescription = null,
-                )
-            }
-            PlayerButton(onClick = onSubtitleClick) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_subtitle_track),
-                    contentDescription = null,
-                )
-            }
+        }
+        if (controlActions != null && movedControls.isNotEmpty()) {
+            PlayerControlsRow(
+                controls = movedControls,
+                player = player,
+                actions = controlActions,
+                alignment = controlsAlignment,
+            )
         }
     }
 }

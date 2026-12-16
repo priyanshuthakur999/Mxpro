@@ -31,6 +31,7 @@ import dev.anilbeesetti.nextplayer.feature.player.ui.OverlayView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsBottomView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsMiddleView
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.ControlsTopView
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerControlActions
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderMode
 
 @OptIn(UnstableApi::class)
@@ -54,6 +55,22 @@ fun PlayerControls(
     modifier: Modifier = Modifier,
     middleControlsModifier: Modifier = Modifier,
 ) {
+    val controlActions = PlayerControlActions(
+        videoContentScale = videoZoomAndContentScaleState.videoContentScale,
+        isPipSupported = isPipSupported,
+        onLockControlsClick = {
+            controlsVisibilityState.showControls()
+            controlsVisibilityState.lockControls()
+        },
+        onVideoContentScaleClick = {
+            controlsVisibilityState.showControls()
+            videoZoomAndContentScaleState.switchToNextVideoContentScale()
+        },
+        onVideoContentScaleLongClick = { onShowOverlay(OverlayView.VIDEO_CONTENT_SCALE) },
+        onPictureInPictureClick = onPictureInPictureClick,
+        onPlayInBackgroundClick = onPlayInBackgroundClick,
+        onPlaybackSpeedClick = { onShowOverlay(OverlayView.PLAYBACK_SPEED) },
+    )
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
@@ -67,6 +84,12 @@ fun PlayerControls(
                 ControlsTopView(
                     title = title,
                     videoDecoderMode = videoDecoderMode,
+                    player = player,
+                    controlsAlignment = when (playerPreferences.controlButtonsPosition) {
+                        ControlButtonsPosition.LEFT -> Alignment.Start
+                        ControlButtonsPosition.RIGHT -> Alignment.End
+                    },
+                    controlActions = controlActions,
                     onDecoderClick = { onShowOverlay(OverlayView.DECODER_SELECTOR) },
                     onAudioClick = { onShowOverlay(OverlayView.AUDIO_SELECTOR) },
                     onSubtitleClick = { onShowOverlay(OverlayView.SUBTITLE_SELECTOR) },

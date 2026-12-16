@@ -57,6 +57,18 @@ enum class SeekbarStyle(@StringRes val labelRes: Int) {
     SEGMENTED(R.string.seekbar_segmented),
 }
 
+/** Player circle buttons that can be moved between the bottom bar and the top bar. */
+enum class PlayerControl(@StringRes val labelRes: Int) {
+    LOCK(R.string.control_lock),
+    CONTENT_SCALE(R.string.control_content_scale),
+    PIP(R.string.control_pip),
+    BACKGROUND_PLAY(R.string.control_background_play),
+    LOOP(R.string.control_loop),
+    SHUFFLE(R.string.control_shuffle),
+    SPEED(R.string.control_speed),
+    ROTATE(R.string.control_rotate),
+}
+
 /**
  * User-chosen look of the app (palette, accent, corners, font). Backed by SharedPreferences and
  * exposed as Compose state, so [NextPlayerTheme] recomposes instantly when a value changes.
@@ -73,6 +85,8 @@ object StyleState {
     private const val KEY_AMOLED = "amoled_black"
     private const val KEY_GLASS = "glass_mode"
     private const val KEY_GLASS_INTENSITY = "glass_intensity"
+    private const val KEY_TOP_CONTROLS = "top_controls"
+    private const val KEY_APP_ICON = "app_icon"
 
     private var prefs: SharedPreferences? = null
 
@@ -111,6 +125,14 @@ object StyleState {
     var glassIntensity by mutableFloatStateOf(DEFAULT_GLASS_INTENSITY)
         private set
 
+    /** Player controls shown in the top bar instead of the bottom bar. */
+    var topControls by mutableStateOf<Set<PlayerControl>>(emptySet())
+        private set
+
+    /** Key of the launcher icon chosen in Style (see AppIcon in the app module). */
+    var appIconKey by mutableStateOf(DEFAULT_APP_ICON)
+        private set
+
     fun init(context: Context) {
         if (prefs != null) return
         val p = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
@@ -127,6 +149,10 @@ object StyleState {
         amoledBlack = p.getBoolean(KEY_AMOLED, false)
         glassMode = p.getBoolean(KEY_GLASS, false)
         glassIntensity = p.getFloat(KEY_GLASS_INTENSITY, DEFAULT_GLASS_INTENSITY).coerceIn(0f, 1f)
+        topControls = (p.getString(KEY_TOP_CONTROLS, null) ?: "").split(',')
+            .mapNotNull { name -> runCatching { PlayerControl.valueOf(name) }.getOrNull() }
+            .toSet()
+        appIconKey = p.getString(KEY_APP_ICON, DEFAULT_APP_ICON) ?: DEFAULT_APP_ICON
     }
 
     fun applyPalette(id: String) {
@@ -180,6 +206,16 @@ object StyleState {
         prefs?.edit()?.putFloat(KEY_GLASS_INTENSITY, clamped)?.apply()
     }
 
+    fun applyTopControls(value: Set<PlayerControl>) {
+        topControls = value
+        prefs?.edit()?.putString(KEY_TOP_CONTROLS, value.joinToString(",") { it.name })?.apply()
+    }
+
+    fun applyAppIconKey(value: String) {
+        appIconKey = value
+        prefs?.edit()?.putString(KEY_APP_ICON, value)?.apply()
+    }
+
     fun reset() {
         applyPalette(StylePalettes.DEFAULT_ID)
         applyAccentHue(NO_ACCENT)
@@ -191,8 +227,11 @@ object StyleState {
         applyAmoledBlack(false)
         applyGlassMode(false)
         applyGlassIntensity(DEFAULT_GLASS_INTENSITY)
+        applyTopControls(emptySet())
+        applyAppIconKey(DEFAULT_APP_ICON)
     }
 
     const val NO_ACCENT = -1f
     const val DEFAULT_GLASS_INTENSITY = 0.5f
+    const val DEFAULT_APP_ICON = "default"
 }

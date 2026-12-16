@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_bg_midnight">#FF000000</color>
+    <color name="ic_launcher_bg_ocean">#FF0D47A1</color>
+    <color name="ic_launcher_bg_sunset">#FFBF360C</color>
+    <color name="ic_launcher_bg_forest">#FF1B5E20</color>
+    <color name="ic_launcher_bg_light">#FFF5F5F5</color>
+</resources>

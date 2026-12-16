@@ -69,8 +69,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LookaheadScope
@@ -100,6 +102,8 @@ import dev.anilbeesetti.nextplayer.core.ui.components.TopLevelFabState
 import dev.anilbeesetti.nextplayer.core.ui.components.thenIf
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
+import dev.anilbeesetti.nextplayer.core.ui.theme.StyleState
+import dev.anilbeesetti.nextplayer.core.ui.theme.glassSurface
 import dev.anilbeesetti.nextplayer.feature.more.navigation.MoreRoute
 import dev.anilbeesetti.nextplayer.feature.network.navigation.NetworkRoute
 import dev.anilbeesetti.nextplayer.feature.playlist.navigation.PlaylistListRoute
@@ -513,14 +517,17 @@ fun NavigationView(
     val animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Rect>()
     val boundsTransform = remember { BoundsTransform { _, _ -> animationSpec } }
 
+    val glass = StyleState.glassMode
+    val shadowPx = with(LocalDensity.current) { 6.dp.toPx() }
     Box(
         modifier = modifier
-            .graphicsLayer(
-                shadowElevation = with(LocalDensity.current) { 6.dp.toPx() },
-                shape = CircleShape,
-            )
+            // Glass mode is translucent, so no drop shadow bleeding through it.
+            .thenIf(condition = !glass) {
+                graphicsLayer(shadowElevation = shadowPx, shape = CircleShape)
+            }
             .clip(shape = CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .thenIf(condition = !glass) { background(MaterialTheme.colorScheme.surfaceContainer) }
+            .glassSurface(shape = CircleShape, rim = glassRimColor())
             .padding(4.dp),
     ) {
         LookaheadScope {
@@ -535,7 +542,11 @@ fun NavigationView(
                                     boundsTransform = boundsTransform,
                                 )
                                 .clip(shape = CircleShape)
-                                .background(MaterialTheme.colorScheme.secondaryContainer),
+                                .background(
+                                    MaterialTheme.colorScheme.secondaryContainer.copy(
+                                        alpha = if (glass) 0.7f else 1f,
+                                    ),
+                                ),
                         )
                     }
                 }
@@ -593,11 +604,25 @@ fun NavigationView(
     }
 }
 
+/** White rims disappear on light surfaces, so light themes use the outline color instead. */
+@Composable
+private fun glassRimColor(): Color = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) {
+    Color.White
+} else {
+    MaterialTheme.colorScheme.outline
+}
+
 @Composable
 fun NextNavigationRail(state: TopLevelNavState, modifier: Modifier = Modifier) {
     NavigationRail(
-        modifier = modifier.fillMaxHeight(),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = modifier
+            .fillMaxHeight()
+            .glassSurface(shape = RectangleShape, rim = glassRimColor()),
+        containerColor = if (StyleState.glassMode) {
+            Color.Transparent
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        },
     ) {
         Column(
             modifier = Modifier.fillMaxHeight(),

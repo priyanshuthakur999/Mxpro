@@ -40,11 +40,12 @@ fun supportsWindowBlur(context: Context): Boolean =
 
 /**
  * Frosted-glass fill for player controls: a translucent white gradient with a light rim.
+ * [rim] is the border tint (use a darker color on light surfaces where white would vanish).
  * Does nothing unless Glass mode is enabled. Compose has no backdrop blur over a video surface,
  * so controls always use this translucent look; real blur is applied to dialogs.
  */
 @Composable
-fun Modifier.glassSurface(shape: Shape): Modifier {
+fun Modifier.glassSurface(shape: Shape, rim: Color = Color.White): Modifier {
     if (!StyleState.glassMode) return this
     val intensity = StyleState.glassIntensity
     val fill = Brush.verticalGradient(
@@ -54,7 +55,7 @@ fun Modifier.glassSurface(shape: Shape): Modifier {
         ),
     )
     val rim = Brush.verticalGradient(
-        listOf(Color.White.copy(alpha = 0.45f), Color.White.copy(alpha = 0.08f)),
+        listOf(rim.copy(alpha = 0.45f), rim.copy(alpha = 0.08f)),
     )
     return this
         .clip(shape)
